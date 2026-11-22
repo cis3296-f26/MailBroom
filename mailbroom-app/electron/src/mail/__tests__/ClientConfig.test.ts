@@ -117,6 +117,24 @@ describe('Multi-Provider Client Configuration', () => {
       });
       expect(client.getTransportOptions().host).toBe('smtp.domain.com');
     });
+
+    test('configures OAuth2 authentication when accessToken is provided', () => {
+      const client = new SmtpClient({
+        user: 'user@outlook.com',
+        authType: 'oauth',
+        accessToken: 'mock-access-token',
+        host: 'smtp.office365.com',
+        port: 587,
+        secure: false,
+      });
+
+      const options = client.getTransportOptions();
+      expect(options.auth).toEqual({
+        type: 'OAuth2',
+        user: 'user@outlook.com',
+        accessToken: 'mock-access-token',
+      });
+    });
   });
 
   describe('ImapClient', () => {
@@ -172,6 +190,20 @@ describe('Multi-Provider Client Configuration', () => {
       expect(options.host).toBe(DEFAULT_PROVIDER.imap.host);
       expect(options.port).toBe(DEFAULT_PROVIDER.imap.port);
       expect(options.secure).toBe(DEFAULT_PROVIDER.imap.secure);
+    });
+
+    test('configures OAuth accessToken authentication when accessToken is provided', () => {
+      const client = new ImapClient({
+        user: 'user@outlook.com',
+        authType: 'oauth',
+        accessToken: 'mock-access-token',
+      });
+
+      const options = client.getClientOptions();
+      expect(options.auth).toEqual({
+        user: 'user@outlook.com',
+        accessToken: 'mock-access-token',
+      });
     });
   });
 });

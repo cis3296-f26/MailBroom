@@ -33,6 +33,10 @@ contextBridge.exposeInMainWorld('desktopAPI', {
   deleteMessages: (config: ProviderConfig, senderEmail: string) => 
     ipcRenderer.invoke('delete-messages', config, senderEmail),
 
+  // Microsoft OAuth
+  startMicrosoftOAuth: (loginHint?: string) => 
+    ipcRenderer.invoke('start-microsoft-oauth', loginHint),
+
   // External browser navigation
   openExternal: (url: string) => 
     ipcRenderer.invoke('open-external', url),

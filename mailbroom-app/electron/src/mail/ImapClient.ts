@@ -6,6 +6,7 @@ export class ImapClient {
   private config: ProviderConfig;
   private client: ImapFlow;
   private lock: MailboxLockObject | null = null;
+  
 
   /**
    * Initializes the IMAP client with connection credentials.
@@ -18,15 +19,15 @@ export class ImapClient {
     const port = config.port || provider?.imap.port || DEFAULT_PROVIDER.imap.port;
     const defaultSecure = port === 993 ? true : (provider?.imap.secure ?? (port === 993));
     const secure = config.secure !== undefined ? config.secure : defaultSecure;
+    const authConfig = config.accessToken 
+                        ? { user: config.user, accessToken: config.accessToken } 
+                        : { user: config.user, pass: config.pass! };
 
     this.client = new ImapFlow({
       host: host,
       port: port,
       secure: secure,
-      auth: {
-        user: config.user,
-        pass: config.pass
-      },
+      auth: authConfig,
       logger: false // Set to true for network debugging if needed
     });
   }

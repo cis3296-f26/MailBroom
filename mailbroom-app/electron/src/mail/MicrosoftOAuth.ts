@@ -32,6 +32,8 @@ export class MicrosoftOAuth {
   private tenant: string;
 
   private readonly scopes = [
+    'openid',
+    'email',
     'offline_access',
     'https://outlook.office.com/IMAP.AccessAsUser.All',
     'https://outlook.office.com/SMTP.Send',
@@ -102,7 +104,7 @@ export class MicrosoftOAuth {
             server.close();
 
             //Exchange for login tokens
-            const tokens = await this.exchangeCodeForTokens(authCode, verifier, redirectUri);
+            const tokens = await this.exchangeCodeForTokens(authCode, verifier, redirectUri, loginHint);
             return resolve(tokens);
           }
         } catch (err) {
@@ -132,7 +134,7 @@ export class MicrosoftOAuth {
     });
   }
 
-  private async exchangeCodeForTokens(code: string, verifier: string, redirectUri: string): Promise<MicrosoftTokens> {
+  private async exchangeCodeForTokens(code: string, verifier: string, redirectUri: string, loginHint?: string): Promise<MicrosoftTokens> {
     const params = new URLSearchParams({
       client_id: this.clientID,
       grant_type: 'authorization_code',
@@ -153,10 +155,19 @@ export class MicrosoftOAuth {
       throw new Error(data.error_description || 'Failed to exchange token.');
     }
 
+    let userEmail = loginHint;
+    if (data.id_token) {
+      try {
+        const payload = JSON.parse(Buffer.from(data.id_token.split('.')[1], 'base64').toString('utf8'));
+        userEmail = payload.preferred_username || payload.email || userEmail;
+      } catch {}
+    }
+
     return {
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
       expiresAt: Date.now() + (data.expires_in * 1000),
+      userEmail: userEmail,
     };
   }
 

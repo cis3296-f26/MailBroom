@@ -26,14 +26,15 @@ export class SmtpClient {
     const defaultSecure = provider?.smtp.secure !== undefined ? provider.smtp.secure : (port === 465);
     const secure = config.secure !== undefined ? config.secure : defaultSecure;
 
+    const authConfig = config.accessToken 
+                        ? { type: 'OAuth2' as const, user: config.user, accessToken: config.accessToken } 
+                        : { user: config.user, pass: config.pass! };
+
     this.transporter = nodemailer.createTransport({
       host: host,
       port: port,
       secure: secure,
-      auth: {
-        user: config.user,
-        pass: config.pass
-      }
+      auth: authConfig,
     });
   }
 
