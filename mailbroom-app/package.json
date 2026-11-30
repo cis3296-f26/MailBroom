@@ -8,9 +8,10 @@
     "build": "vite build",
     "lint": "oxlint .",
     "test": "node --test \"src/**/*.test.js\"",
+    "test:ui": "vitest run --config vite.config.js",
     "test:watch": "node --test --watch \"src/**/*.test.js\"",
     "test:electron": "npm --prefix electron test",
-    "test:all": "npm run test && npm run test:electron",
+    "test:all": "npm run test && npm run test:ui && npm run test:electron",
     "preview": "vite preview",
     "desktop": "npm run build && npx cap copy @capacitor-community/electron && npx cap open @capacitor-community/electron",
     "electron:sync": "npm run build && npx cap copy @capacitor-community/electron && node -e \"require('fs').copyFileSync('credentials.json', 'electron/credentials.json')\"",
@@ -32,11 +33,17 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^31.0.1",
     "oxlint": "^1.88.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4"
+    "vite": "^8.3.4",
+    "vitest": "^5.1.2"
   }
 }

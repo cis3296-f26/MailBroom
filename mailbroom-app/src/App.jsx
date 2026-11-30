@@ -1,22 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './App.css';
 import './components/ChristmasTheme.css';
 import { mailService as gmailApi } from './mailService.js';
-import RefreshLogo from '@components/RefreshLogo';
-import LogoutButton from '@components/LogoutButton';
-import mailbroomLogo from './assets/mailbroomlogo.png';
-import Login from './Login';
 import UndoPopup from './UndoPopup';
 import { deferReview } from './pendingReview';
-import SenderCard from './SenderCard';
 import BottomNav from './components/BottomNav';
-import LoadingBroom from './components/LoadingBroom';
 import Welcome from './components/Welcome';
 import History from './components/History';
 import { reviewHistory } from './history';
 import Settings from './components/Settings';
 import { DEFAULT_SETTINGS, settingsStore } from './settings';
 import packageInfo from '../package.json';
+import AppHeader from './components/AppHeader';
+import LoginPanel from './components/LoginPanel';
+import ReviewSession from './components/ReviewSession';
 
 const UNDO_MS = 6000; // time for the user to undo either review action
 
@@ -84,6 +81,42 @@ export default function App() {
     document.documentElement.dataset.colorMode = settings.colorMode;
   }, [settings.colorMode]);
 
+  const loadSenders = useCallback(async () => {
+    if (loadInFlight.current) return;
+    const epoch = sessionEpoch.current;
+    loadInFlight.current = true;
+    setLoading(true);
+    setStatus('');
+    setLoadError('');
+    setFailed([]);
+
+    try {
+      if (epoch !== sessionEpoch.current) return;
+      const data = await gmailApi.loadSenders(settingsRef.current.emailsPerSession);
+
+      if (gmailApi.isActive && data) {
+        setSenders(data);
+        setSessionDecisions((items) => items.filter((item) => timers.current[item.sender.from] && data.some((sender) => sender.from === item.sender.from)));
+      }
+    } catch (err) {
+      if (gmailApi.isCancelled(err)) {
+        return;
+      }
+      console.error('Failed to load emails:', err);
+      setLoadError(err.message || 'Failed to load emails. Please try again.');
+
+      if (err.message?.includes('session expired') || err.message?.includes('401')) {
+        setIsAuthenticated(false);
+        setStatus('Session expired. Please log in again.');
+      }
+    } finally {
+      if (gmailApi.isActive) {
+        loadInFlight.current = false;
+        setLoading(false);
+      }
+    }
+  }, []);
+
   const updateSettings = async (changes) => {
     if (settingsSaveInFlight.current) return;
     settingsSaveInFlight.current = true;
@@ -149,12 +182,12 @@ export default function App() {
   // Wait for the welcome screen before checking the saved session.
   useEffect(() => {
     if (!hasStarted) return;
-    let isMounted = true;
+    const controller = new AbortController();
     const checkAutoLogin = async () => {
       setLoading(true);
       try {
         const creds = await gmailApi.getStoredCredentials();
-        if (creds && isMounted) {
+        if (creds && !controller.signal.aborted) {
           setIsAuthenticated(true);
           setAccountEmail(creds.user || '');
           await loadSenders();
@@ -162,15 +195,15 @@ export default function App() {
       } catch (err) {
         console.warn('Auto-login check failed:', err);
       } finally {
-        if (isMounted) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     checkAutoLogin();
     return () => {
-      isMounted = false;
+      controller.abort();
       gmailApi.cancelActiveRequests();
     };
-  }, [hasStarted]);
+  }, [hasStarted, loadSenders]);
 
   const handleLogin = async (credentials) => {
     if (!credentials) {
@@ -192,42 +225,6 @@ export default function App() {
     } finally {
       loginInFlight.current = false;
       setLoading(false);
-    }
-  };
-
-  const loadSenders = async () => {
-    if (loadInFlight.current) return;
-    const epoch = sessionEpoch.current;
-    loadInFlight.current = true;
-    setLoading(true);
-    setStatus('');
-    setLoadError('');
-    setFailed([]);
-
-    try {
-      if (epoch !== sessionEpoch.current) return;
-      const data = await gmailApi.loadSenders(settingsRef.current.emailsPerSession);
-
-      if (gmailApi.isActive && data) {
-        setSenders(data);
-        setSessionDecisions((items) => items.filter((item) => timers.current[item.sender.from] && data.some((sender) => sender.from === item.sender.from)));
-      }
-    } catch (err) {
-      if (gmailApi.isCancelled(err)) {
-        return;
-      }
-      console.error('Failed to load emails:', err);
-      setLoadError(err.message || 'Failed to load emails. Please try again.');
-
-      if (err.message?.includes('session expired') || err.message?.includes('401')) {
-        setIsAuthenticated(false); // Reset back to login
-        setStatus('Session expired. Please log in again.');
-      }
-    } finally {
-      if (gmailApi.isActive) {
-        loadInFlight.current = false;
-        setLoading(false);
-      }
     }
   };
 
@@ -321,80 +318,93 @@ export default function App() {
     setActivePage('Home');
   };
 
+  const handleSettingsRetry = () => {
+    setSettingsError('');
+    setSettingsRetry((value) => value + 1);
+  };
+
+  const handleProfileRetry = () => {
+    setProfileError('');
+    setProfileRetry((value) => value + 1);
+  };
+
+  const handleHistoryRetry = () => {
+    setHistoryLoading(true);
+    setHistoryError('');
+    setHistoryRetry((value) => value + 1);
+  };
+
+  const navigateHome = () => setActivePage('Home');
+
   if (!hasStarted) {
     return <Welcome onStart={() => setHasStarted(true)} />;
   }
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        {!isAuthenticated && !loading && (
-        <h1 className="app-brand">
-          <img className="app-logo" src={mailbroomLogo} alt="MailBroom" width="2159" height="728" />
-        </h1>
-        )}
-        {isAuthenticated && activePage !== 'Settings' ? (
-          <div className="app-header-actions">
-            {activePage === 'Home' ? <RefreshLogo onRefresh={() => loadSenders()} /> : <span />}
-            <LogoutButton onLogout={handleLogout} />
-          </div>
-        ) : null}
-      </header>
+      <AppHeader
+        authenticated={isAuthenticated}
+        activePage={activePage}
+        loading={loading}
+        onRefresh={loadSenders}
+        onLogout={handleLogout}
+      />
       <main className="home-page" aria-label={activePage}>
-      {activePage === 'Settings' && <Settings
-        settings={settings} ready={settingsReady} saving={settingsSaving} message={settingsMessage} error={settingsError}
-        onChange={updateSettings} onRetry={() => { setSettingsError(''); setSettingsRetry((value) => value + 1); }}
-        authenticated={isAuthenticated} email={accountEmail} profileLoading={isAuthenticated && !accountEmail && !profileError}
-        profileError={profileError} onProfileRetry={() => { setProfileError(''); setProfileRetry((value) => value + 1); }}
-        onHome={() => setActivePage('Home')} onLogout={handleLogout} version={packageInfo.version}
-      />}
-      {activePage === 'History' && <History entries={historyEntries} loading={historyLoading} error={historyError} onRetry={() => {
-        setHistoryLoading(true);
-        setHistoryError('');
-        setHistoryRetry((value) => value + 1);
-      }} onHome={() => setActivePage('Home')} authenticated={isAuthenticated} onTrashSender={trashSenderMessages} colorMode={settings.colorMode} />}
-      <div id="home" hidden={activePage !== 'Home'}>
-      {!isAuthenticated ? (
-        <section className="login-panel" aria-label="Connect your inbox">
-          <h2>A little less inbox clutter.</h2>
-          <p className="login-intro">Sign in with an App Password to scan your inbox and sweep away promotional clutter.</p>
-          <Login onLogin={handleLogin} loading={loading} />
-          {loading && <LoadingBroom message="Connecting to mail server..." />}
-          {status && (
-            <p role="alert" style={{ maxWidth: 420, margin: '16px auto', color: '#b45309' }}>
-              {status}
-            </p>
-          )}
-        </section>
-      ) : (
-        <div className="review-session">
-          {loading && <LoadingBroom />}
-          {loadError && !loading && (
-            <div role="alert">
-              <p>{loadError}</p>
-              <button onClick={() => loadSenders()}>Retry loading emails</button>
-              <button onClick={handleLogin}>Sign in again</button>
-            </div>
-          )}
-          {status && <p className="session-status" role="status">{status}</p>}
-          
-          
-          {!loading && senders.length > 0 && (
-            <SenderCard senders={senders} decisions={sessionDecisions} onDecision={handleDecision} swipePreference={settings.swipePreference} colorMode={settings.colorMode} />
-          )}
-          {failed.length > 0 && (
-            <div className="card-failed">
-              <p>Couldn't unsubscribe from {failed.length}:</p>
-              <ul>{failed.map((f) => <li key={f}>{f}</li>)}</ul>
-            </div>
-          )}
-
-          {!loading && !loadError && senders.length === 0 && (
-            <p>No senders to review in this scan of up to {settings.emailsPerSession} matching inbox emails.</p>
+        {activePage === 'Settings' && (
+          <Settings
+            settings={settings}
+            ready={settingsReady}
+            saving={settingsSaving}
+            message={settingsMessage}
+            error={settingsError}
+            onChange={updateSettings}
+            onRetry={handleSettingsRetry}
+            authenticated={isAuthenticated}
+            email={accountEmail}
+            profileLoading={isAuthenticated && !accountEmail && !profileError}
+            profileError={profileError}
+            onProfileRetry={handleProfileRetry}
+            onHome={navigateHome}
+            onLogout={handleLogout}
+            version={packageInfo.version}
+          />
+        )}
+        {activePage === 'History' && (
+          <History
+            entries={historyEntries}
+            loading={historyLoading}
+            error={historyError}
+            onRetry={handleHistoryRetry}
+            onHome={navigateHome}
+            authenticated={isAuthenticated}
+            onTrashSender={trashSenderMessages}
+            colorMode={settings.colorMode}
+          />
+        )}
+        <div id="home" hidden={activePage !== 'Home'}>
+          {!isAuthenticated ? (
+            <LoginPanel
+              loading={loading}
+              status={status}
+              onLogin={handleLogin}
+            />
+          ) : (
+            <ReviewSession
+              loading={loading}
+              loadError={loadError}
+              status={status}
+              senders={senders}
+              decisions={sessionDecisions}
+              failed={failed}
+              emailsPerSession={settings.emailsPerSession}
+              swipePreference={settings.swipePreference}
+              colorMode={settings.colorMode}
+              onRetryLoad={loadSenders}
+              onSignInAgain={handleLogin}
+              onDecision={handleDecision}
+            />
           )}
         </div>
-      )}
-      </div>
       </main>
       {isAuthenticated && <UndoPopup pending={pending} onUndo={undoDecision} />}
       <BottomNav activePage={activePage} onNavigate={setActivePage} />

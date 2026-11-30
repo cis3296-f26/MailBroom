@@ -38,6 +38,7 @@ jobs:
         run: |
           cd mailbroom-app
           npm test
+          npm run test:ui
 
       - name: Run Electron Jest Tests
         run: |
