@@ -24,7 +24,7 @@ export class SmtpClient {
 
     // Derive secure mode: explicit config, provider preset, or port standard (465 = SSL vs 587 = STARTTLS)
     const defaultSecure = provider?.smtp.secure !== undefined ? provider.smtp.secure : (port === 465);
-    const secure = config.secure !== undefined ? config.secure : defaultSecure;
+    const secure = port === 465 ? true : (port === 587 ? false : (config.secure !== undefined ? config.secure : defaultSecure));
 
     const authConfig = config.accessToken 
                         ? { type: 'OAuth2' as const, user: config.user, accessToken: config.accessToken } 

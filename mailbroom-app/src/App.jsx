@@ -188,6 +188,25 @@ export default function App() {
     }
   };
 
+  const handleMicrosoftLogin = async (emailHint) => {
+    if (loginInFlight.current) return;
+    loginInFlight.current = true;
+    setLoading(true);
+    setStatus('Waiting for Microsoft browser sign-in...');
+    try {
+      const creds = await gmailApi.loginWithMicrosoft(emailHint);
+      setIsAuthenticated(true);
+      setAccountEmail(creds?.user || emailHint || '');
+      await loadSenders();
+    } catch (error) {
+      console.error('Microsoft login failed:', error);
+      setStatus(error?.message || "Microsoft sign-in failed. Please try again.");
+    } finally {
+      loginInFlight.current = false;
+      setLoading(false);
+    }
+  };
+
   const loadSenders = async () => {
     if (loadInFlight.current) return;
     const epoch = sessionEpoch.current;
@@ -343,8 +362,8 @@ export default function App() {
       {!isAuthenticated ? (
         <section className="login-panel" aria-label="Connect your inbox">
           <h2>A little less inbox clutter.</h2>
-          <p className="login-intro">Sign in with an App Password to scan your inbox and sweep away promotional clutter.</p>
-          <Login onLogin={handleLogin} loading={loading} />
+          <p className="login-intro">Sign in with Microsoft or use an App Password to scan your inbox and sweep away promotional clutter.</p>
+          <Login onLogin={handleLogin} onMicrosoftLogin={handleMicrosoftLogin} loading={loading} />
           {loading && <LoadingBroom message="Connecting to mail server..." />}
           {status && (
             <p role="alert" style={{ maxWidth: 420, margin: '16px auto', color: '#b45309' }}>

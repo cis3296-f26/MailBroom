@@ -18,7 +18,7 @@ export class ImapClient {
     const host = config.host || provider?.imap.host || DEFAULT_PROVIDER.imap.host;
     const port = config.port || provider?.imap.port || DEFAULT_PROVIDER.imap.port;
     const defaultSecure = port === 993 ? true : (provider?.imap.secure ?? (port === 993));
-    const secure = config.secure !== undefined ? config.secure : defaultSecure;
+    const secure = port === 993 ? true : (config.secure !== undefined ? config.secure : defaultSecure);
     const authConfig = config.accessToken 
                         ? { user: config.user, accessToken: config.accessToken } 
                         : { user: config.user, pass: config.pass! };

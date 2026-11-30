@@ -37,11 +37,10 @@ export class MicrosoftOAuth {
     'offline_access',
     'https://outlook.office.com/IMAP.AccessAsUser.All',
     'https://outlook.office.com/SMTP.Send',
-    'User.Read',
   ].join(' ');
 
   constructor(config?: Partial<MicrosoftOAuthConfig>) {
-    this.clientID = config?.clientId || process.env.MICROSOFT_CLIENT_ID || '08162f7c-0c4d-402d-a9e3-3383b7e0d2e0';
+    this.clientID = config?.clientId || 'e22456b4-f669-4cd3-b920-d351413b84eb';
     this.tenant = config?.tenant || 'common';
   }
 
@@ -59,7 +58,7 @@ export class MicrosoftOAuth {
   async authenticate(loginHint?: string): Promise<MicrosoftTokens> {
     const { verifier, challenge } = generatePKCE();
 
-    // 1. Start HTTP server on loopback
+    //Start HTTP server on loopback
     const server = http.createServer();
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
 
@@ -89,7 +88,7 @@ export class MicrosoftOAuth {
           }
 
           if (authCode) {
-            // Render a clean success page in the user's browser
+            // Render success page in the user's browser
             res.writeHead(200, { 'Content-Type': 'text/html' });
             res.end(`
               <html>
@@ -195,7 +194,7 @@ export class MicrosoftOAuth {
 
     return {
       accessToken: data.access_token,
-      refreshToken: data.refresh_token || refreshToken, // Some flows do not rotate refresh tokens
+      refreshToken: data.refresh_token || refreshToken, // Return new token if provided, otherwise keep the old one
       expiresAt: Date.now() + (data.expires_in * 1000),
     };
   }

@@ -97,8 +97,7 @@ export function registerMailHandlers(ipcMain: IpcMain) {
     }
   });
 
-  // Fetch candidate senders with unsubscribe options
-  // Added limit parameter 
+  // Fetch candidate senders with unsubscribe options 
   ipcMain.handle('fetch-emails', async (_event, rawConfig: ProviderConfig, limit: number = 50) => {
     try {
       const config = await ensureValidTokens(rawConfig);
@@ -106,7 +105,6 @@ export function registerMailHandlers(ipcMain: IpcMain) {
       const smtp = new SmtpClient(config);
       const service = new MailBroomService(imap, smtp);
       
-      //PASSED limit 
       const candidates = await service.getUnsubscribeCandidates(limit);
       return { success: true, data: candidates };
     } catch (error: any) {
@@ -165,7 +163,7 @@ export function registerMailHandlers(ipcMain: IpcMain) {
         port: 993,
         smtpHost: 'smtp.office365.com',
         smtpPort: 587,
-        secure: false,
+        secure: true,
       };
 
       saveEmailCredentials(config);
