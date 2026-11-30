@@ -26,8 +26,6 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
 
   const [tally, setTally] = useState({ kept: 0, gone: 0, messages: 0 });
   const sender = senders[i];
-
-  useEffect(() => { setI(0); setTally({ kept: 0, gone: 0, messages: 0 }); }, [senders]);
   
   const drag = useRef({ active: false, startX: 0, dx: 0 });
   const card = useRef(null);
