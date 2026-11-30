@@ -1,0 +1,48 @@
+.sparkle-trail {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.swipe-sparkle {
+  position: absolute;
+  left: 0;
+  top: clamp(64px, var(--sparkle-top), calc(100% - 150px));
+  width: var(--sparkle-size);
+  height: var(--sparkle-size);
+  animation: sparkle-cross-right var(--sparkle-duration) ease-out both;
+  animation-delay: var(--sparkle-delay);
+}
+
+.sparkle-trail-left .swipe-sparkle { animation-name: sparkle-cross-left; }
+.swipe-sparkle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 5px #f5bfd9);
+  animation: sparkle-shimmer 650ms ease-in-out infinite alternate;
+}
+
+@keyframes sparkle-cross-right {
+  0% { transform: translate(-60px, 0) rotate(-30deg); opacity: 0; }
+  15%, 75% { opacity: 1; }
+  100% { transform: translate(calc(100vw + 60px), var(--sparkle-drift)) rotate(100deg); opacity: 0; }
+}
+
+@keyframes sparkle-cross-left {
+  0% { transform: translate(calc(100vw + 60px), 0) rotate(30deg); opacity: 0; }
+  15%, 75% { opacity: 1; }
+  100% { transform: translate(-60px, var(--sparkle-drift)) rotate(-100deg); opacity: 0; }
+}
+
+@keyframes sparkle-shimmer {
+  from { transform: scale(.65); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle-trail { display: none; }
+  .swipe-sparkle, .swipe-sparkle svg { animation: none; }
+}

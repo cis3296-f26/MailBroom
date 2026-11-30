@@ -1,0 +1,40 @@
+.reindeer-parade { position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; }
+.reindeer-runner {
+  position: absolute;
+  left: 0;
+  top: clamp(64px, var(--reindeer-top), calc(100% - 150px));
+  width: var(--reindeer-size);
+  aspect-ratio: 5 / 4;
+  animation: reindeer-cross-right var(--reindeer-duration) linear both;
+  animation-delay: var(--reindeer-delay);
+}
+.running-reindeer { display: block; width: 100%; height: 100%; overflow: visible; }
+.reindeer-parade-left .reindeer-runner { animation-name: reindeer-cross-left; }
+.reindeer-parade-left .running-reindeer { transform: scaleX(-1); }
+.running-reindeer .reindeer-body { animation: reindeer-bounce .22s ease-in-out infinite alternate; }
+.running-reindeer .reindeer-leg {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: reindeer-gallop .22s ease-in-out infinite alternate;
+}
+.running-reindeer .reindeer-leg-back { animation-direction: alternate-reverse; }
+@keyframes reindeer-cross-right {
+  from { transform: translateX(-110px); }
+  to { transform: translateX(calc(100vw + 110px)); }
+}
+@keyframes reindeer-cross-left {
+  from { transform: translateX(calc(100vw + 110px)); }
+  to { transform: translateX(-110px); }
+}
+@keyframes reindeer-bounce {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
+@keyframes reindeer-gallop {
+  from { transform: rotate(-25deg); }
+  to { transform: rotate(25deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reindeer-parade { display: none; }
+  .reindeer-runner, .running-reindeer .reindeer-body, .running-reindeer .reindeer-leg { animation: none; }
+}

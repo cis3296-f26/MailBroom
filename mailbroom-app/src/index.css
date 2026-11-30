@@ -1,7 +1,76 @@
+/* Classic is the default, including for preferences saved before color modes. */
+:root {
+  --text: #182a3b;
+  --accent: #1b3e65;
+  --accent-hover: #294f79;
+  --muted: #63707b;
+  --muted-strong: #52606a;
+  --page: #f5f0e7;
+  --surface: #fff;
+  --focus: #bf8938;
+  --border: #ded8cd;
+  --divider: #eee7db;
+  --input: #faf8f4;
+  --soft: #edf1f6;
+  --gold: #d9ae5e;
+  --gold-text: #8a641e;
+}
+
+:root[data-color-mode="princess"] {
+  --text: #492e49;
+  --accent: #963d70;
+  --accent-hover: #7d2d5c;
+  --muted: #7c617b;
+  --muted-strong: #6d526c;
+  --page: #fff0f6;
+  --surface: #fffbfd;
+  --focus: #aa467c;
+  --border: #e8c9dd;
+  --divider: #f1dce9;
+  --input: #fff4fa;
+  --soft: #f2e6fa;
+  --gold: #cf94bd;
+  --gold-text: #91466f;
+}
+
+:root[data-color-mode="turkey"] {
+  --text: #483025;
+  --accent: #893b30;
+  --accent-hover: #6e2c25;
+  --muted: #806451;
+  --muted-strong: #6c5140;
+  --page: #fbefdc;
+  --surface: #fffaf1;
+  --focus: #a54f19;
+  --border: #dfc4a1;
+  --divider: #efddc4;
+  --input: #fff3df;
+  --soft: #f6dfbb;
+  --gold: #dba33e;
+  --gold-text: #855710;
+}
+
+:root[data-color-mode="christmas"] {
+  --text: #263e32;
+  --accent: #a1333f;
+  --accent-hover: #812632;
+  --muted: #5c7264;
+  --muted-strong: #405b4b;
+  --page: #edf4ee;
+  --surface: #fffdfa;
+  --focus: #a1333f;
+  --border: #c6d8c9;
+  --divider: #dce7dd;
+  --input: #f5f8f1;
+  --soft: #dcebdd;
+  --gold: #c79b45;
+  --gold-text: #806021;
+}
+
 :root {
   font-family: Arial, Helvetica, sans-serif;
-  color: #182a3b;
-  background: #f5f0e7;
+  color: var(--text);
+  background: var(--page);
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -15,5 +84,5 @@ body { margin: 0; min-width: 280px; }
 button { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible { outline: 3px solid #bf8938; outline-offset: 4px; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 h1, h2, p { margin: 0; }

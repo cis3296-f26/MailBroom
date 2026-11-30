@@ -1,34 +1,26 @@
 import { useEffect, useState, useRef } from 'react';
 import { getSenderIdentity } from './senderIdentity';
 import { swipeAction } from './settings';
+import TurkeyParade from './components/TurkeyParade';
+import SparkleTrail from './components/SparkleTrail';
+import ReindeerParade from './components/ReindeerParade';
+import SenderAvatar from './components/SenderAvatar';
 
 const THRESHOLD = 110; // px of horizontal drag
 
-function SenderAvatar({ identity }) {
-  const [failed, setFailed] = useState(false);
+export default function SenderCard({ senders, decisions = [], onDecision, swipePreference = 'both', colorMode = 'classic' }) {
+  const [swipeEffect, setSwipeEffect] = useState(null);
+  const swipeEffectId = useRef(0);
 
-  return (
-    <div className="sender-avatar" aria-hidden="true">
-      {identity.iconUrl && !failed ? (
-        <img
-          src={identity.iconUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-        />
-      ) : identity.initials}
-    </div>
-  );
-}
+  const i = decisions.length;
+  const reviewed = new Set(decisions.map((decision) => decision.sender.from));
+  const sender = senders.find((item) => !reviewed.has(item.from));
+  const tally = decisions.reduce((counts, decision) => ({
+    kept: counts.kept + (decision.action === 'keep' ? 1 : 0),
+    gone: counts.gone + (decision.action === 'unsubscribe' ? 1 : 0),
+    messages: counts.messages + (decision.action === 'unsubscribe' ? decision.sender.count || 0 : 0),
+  }), { kept: 0, gone: 0, messages: 0 });
 
-export default function SenderCard({ senders, onDecision, swipePreference = 'both' }) {
-  const [i, setI] = useState(0);
-
-  const [tally, setTally] = useState({ kept: 0, gone: 0, messages: 0 });
-  const sender = senders[i];
-
-  useEffect(() => { setI(0); setTally({ kept: 0, gone: 0, messages: 0 }); }, [senders]);
-  
   const drag = useRef({ active: false, startX: 0, dx: 0 });
   const card = useRef(null);
   const animationTimer = useRef(null);
@@ -38,14 +30,7 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
   useEffect(() => () => clearTimeout(animationTimer.current), []);
 
   const decide = (action) => {
-    const keeping = action === 'keep';
-    setTally((t) => ({
-      kept: t.kept + (keeping ? 1 : 0),
-      gone: t.gone + (keeping ? 0 : 1),
-      messages: t.messages + (keeping ? 0 : sender.count || 0),
-    }));
     onDecision?.(sender, action);
-        setI(n => n + 1);
     deciding.current = false;
     setAnimating(false);
   };
@@ -59,6 +44,9 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
     if (!el) return decide(action);
     const leftAction = swipeAction(-1, swipePreference) || 'unsubscribe';
     const x = action === leftAction ? -600 : 600;
+    if (['turkey', 'princess', 'christmas'].includes(colorMode)) {
+      setSwipeEffect({ id: ++swipeEffectId.current, mode: colorMode, direction: x < 0 ? 'left' : 'right' });
+    }
     el.style.transition = 'transform .3s ease, opacity .3s ease';
     el.style.transform = `translate(${x}px, 40px) rotate(${x / 18}deg)`;
     el.style.opacity = 0;
@@ -98,8 +86,15 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
     card.current.querySelector('.verdict-yes').style.opacity = 0;
   };
 
+  const SwipeAnimation = { turkey: TurkeyParade, princess: SparkleTrail, christmas: ReindeerParade }[colorMode];
+  const parade = SwipeAnimation && swipeEffect?.mode === colorMode && (
+    <SwipeAnimation key={swipeEffect.id} direction={swipeEffect.direction} onFinish={() => setSwipeEffect(null)} />
+  );
+
   if (!sender) {
         return (
+      <>
+      {parade}
       <section className="card-done" role="status">
         <h2>All swept up.</h2>
         <p>You reviewed {i} sender{i === 1 ? '' : 's'}: kept {tally.kept}, unsubscribed from {tally.gone}.</p>
@@ -107,12 +102,15 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
           <p className="done-count">That's {tally.messages.toLocaleString()} message{tally.messages === 1 ? '' : 's'} that won't be back.</p>
         )}
       </section>
+      </>
     );
   }
 
   const identity = getSenderIdentity(sender.from);
 
   return (
+    <>
+    {parade}
     <section className="sender-review" aria-label="Review senders">
       <div className="card-progress" role="status">{i} of {senders.length} reviewed</div>
 
@@ -148,7 +146,7 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
         <div className="verdict verdict-yes verdict-right">KEEP</div>
 
         <div className="sender-heading">
-          <SenderAvatar key={sender.from} identity={identity} />
+          <SenderAvatar key={sender.from} identity={identity} colorMode={colorMode} />
           <div className="sender-details">
             <h2 className="card-from">{identity.name}</h2>
             {identity.name !== identity.email && (
@@ -181,5 +179,6 @@ export default function SenderCard({ senders, onDecision, swipePreference = 'bot
       </div>}
       </article>
     </section>
+    </>
   );
 }
