@@ -29,8 +29,10 @@ export function createEmailStorage(preferences = Preferences) {
       await writeList(finalKey, saved.filter((item) => item !== email));
     },
     saveKeptEmail: (userEmail, email) => saveEmail('keptEmails', userEmail, email),
-    isAlreadyKept: async (userEmail, email) => 
+    isAlreadyKept: async (userEmail, email) =>
       (await readList(`keptEmails_${userEmail}`)).includes(email),
+    readUnsubscribedEmails: (userEmail) => readList(`unsubscribedEmails_${userEmail}`),
+    readKeptEmails: (userEmail) => readList(`keptEmails_${userEmail}`),
   };
 }
 
@@ -42,4 +44,6 @@ export const {
   removeUnsubscribedEmail,
   saveKeptEmail,
   isAlreadyKept,
+  readUnsubscribedEmails,
+  readKeptEmails,
 } = emailStorage;

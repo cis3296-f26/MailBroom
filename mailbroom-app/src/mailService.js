@@ -1,9 +1,9 @@
 import {
-  isAlreadyUnsubscribed,
-  isAlreadyKept,
   saveUnsubscribedEmail,
   removeUnsubscribedEmail,
   saveKeptEmail,
+  readUnsubscribedEmails,
+  readKeptEmails,
 } from './storage.js';
 
 function cleanSenderEmail(from = '') {
@@ -123,17 +123,14 @@ export class MailService {
     const candidates = res.data || [];
     const userEmail = this.#credentials?.user || creds.user;
 
-    // Filter out senders that have already been unsubscribed or kept
-    const filtered = [];
-    for (const s of candidates) {
-      if (!this.isActive) return [];
-      const cleanEmail = cleanSenderEmail(s.from || s.email);
-      if (!(await isAlreadyUnsubscribed(userEmail, cleanEmail)) && !(await isAlreadyKept(userEmail, cleanEmail))) {
-        filtered.push(s);
-      }
-    }
+     const [unsubscribed, kept] = await Promise.all([
+      readUnsubscribedEmails(userEmail),
+      readKeptEmails(userEmail),
+    ]);
+    if (!this.isActive) return [];
 
-    return filtered;
+    const alreadySeen = new Set([...unsubscribed, ...kept]);
+    return candidates.filter((s) => !alreadySeen.has(cleanSenderEmail(s.from || s.email)));
   }
 
   async unsubscribe(sender) {
