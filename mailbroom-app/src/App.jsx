@@ -427,7 +427,7 @@ export default function App() {
               emailsPerSession={settings.emailsPerSession}
               swipePreference={settings.swipePreference}
               onRetryLoad={loadSenders}
-              onSignInAgain={handleLogin}
+              onSignInAgain={handleLogout}
               onDecision={handleDecision}
             />
           )}
