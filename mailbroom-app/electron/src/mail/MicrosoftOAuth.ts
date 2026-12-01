@@ -30,6 +30,7 @@ export function generatePKCE(): { verifier: string; challenge: string } {
 export class MicrosoftOAuth {
   private clientID: string;
   private tenant: string;
+  private activeCancel: (() => void) | null = null;
 
   private readonly scopes = [
     'openid',
@@ -53,9 +54,22 @@ export class MicrosoftOAuth {
   }
 
   /**
+   * Cancels any in-progress browser OAuth flow and closes the loopback server.
+   */
+  cancel(): void {
+    if (this.activeCancel) {
+      this.activeCancel();
+      this.activeCancel = null;
+    }
+  }
+
+  /**
   * Starts the OAuth PKCE flow: opens system browser, waits for callback, returns tokens.
   */
   async authenticate(loginHint?: string): Promise<MicrosoftTokens> {
+    // Abort any previous pending sign-in before starting a new one
+    this.cancel();
+
     const { verifier, challenge } = generatePKCE();
 
     //Start HTTP server on loopback
@@ -67,27 +81,53 @@ export class MicrosoftOAuth {
 
     //Set 3min timeout for user to complete authentication
     return new Promise<MicrosoftTokens>((resolve, reject) => {
-      const timeout = setTimeout(() => {
+      let settled = false;
+
+      const cleanup = () => {
+        clearTimeout(timeout);
         server.close();
+        if (typeof (server as any).closeAllConnections === 'function') {
+          (server as any).closeAllConnections();
+        }
+        if (this.activeCancel === cancelCurrent) {
+          this.activeCancel = null;
+        }
+      };
+
+      const cancelCurrent = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Microsoft sign-in cancelled.'));
+      };
+
+      this.activeCancel = cancelCurrent;
+
+      const timeout = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         reject(new Error('Authentication timed out.'));
       }, 180000);
 
       //Handle microsoft redirect
       server.on('request', async (req, res) => {
+        if (settled) return;
         try {
           const reqUrl = new URL(req.url || '/', `http://localhost:${address.port}`);
           const authCode = reqUrl.searchParams.get('code');
           const authError = reqUrl.searchParams.get('error_description') || reqUrl.searchParams.get('error');
 
           if (authError) {
+            settled = true;
             res.writeHead(400, { 'Content-Type': 'text/html' });
             res.end('<h3>Sign in failed</h3><p>You can close this tab and return to MailBroom.</p>');
-            clearTimeout(timeout);
-            server.close();
+            cleanup();
             return reject(new Error(authError));
           }
 
           if (authCode) {
+            settled = true;
             // Render success page in the user's browser
             res.writeHead(200, { 'Content-Type': 'text/html' });
             res.end(`
@@ -99,16 +139,16 @@ export class MicrosoftOAuth {
               </html>
             `);
 
-            clearTimeout(timeout);
-            server.close();
+            cleanup();
 
             //Exchange for login tokens
             const tokens = await this.exchangeCodeForTokens(authCode, verifier, redirectUri, loginHint);
             return resolve(tokens);
           }
         } catch (err) {
-          clearTimeout(timeout);
-          server.close();
+          if (settled) return;
+          settled = true;
+          cleanup();
           reject(err);
         }
       });

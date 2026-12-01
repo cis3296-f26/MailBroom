@@ -37,6 +37,9 @@ contextBridge.exposeInMainWorld('desktopAPI', {
   startMicrosoftOAuth: (loginHint?: string) => 
     ipcRenderer.invoke('start-microsoft-oauth', loginHint),
 
+  cancelMicrosoftOAuth: () =>
+    ipcRenderer.invoke('cancel-microsoft-oauth'),
+
   // External browser navigation
   openExternal: (url: string) => 
     ipcRenderer.invoke('open-external', url),

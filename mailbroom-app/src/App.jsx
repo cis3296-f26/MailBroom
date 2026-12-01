@@ -39,10 +39,12 @@ export default function App() {
   const [failed, setFailed] = useState([]);
   const [senders, setSenders] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [oauthPending, setOauthPending] = useState(false);
   const [status, setStatus] = useState('');
   const [loadError, setLoadError] = useState('');
   const loadInFlight = useRef(false);
   const loginInFlight = useRef(false);
+  const oauthAttemptId = useRef(0);
   const timers = useRef({});
   const [pending, setPending] = useState([]);
 
@@ -197,12 +199,24 @@ export default function App() {
     };
   }, [hasStarted, loadSenders]);
 
+  const handleCancelMicrosoftLogin = () => {
+    oauthAttemptId.current += 1;
+    setOauthPending(false);
+    setStatus('');
+    gmailApi.cancelMicrosoftOAuth?.();
+  };
+
   const handleLogin = async (credentials) => {
     if (!credentials) {
       setIsAuthenticated(false);
       return;
     }
     if (loginInFlight.current) return;
+    if (oauthPending) {
+      oauthAttemptId.current += 1;
+      setOauthPending(false);
+      gmailApi.cancelMicrosoftOAuth?.();
+    }
     loginInFlight.current = true;
     setLoading(true);
     setStatus('');
@@ -222,20 +236,28 @@ export default function App() {
 
   const handleMicrosoftLogin = async (emailHint) => {
     if (loginInFlight.current) return;
-    loginInFlight.current = true;
-    setLoading(true);
-    setStatus('Waiting for Microsoft browser sign-in...');
+    const attemptId = ++oauthAttemptId.current;
+    setOauthPending(true);
+    setStatus('');
     try {
       const creds = await gmailApi.loginWithMicrosoft(emailHint);
+      if (attemptId !== oauthAttemptId.current) return;
+      setOauthPending(false);
+      setLoading(true);
       setIsAuthenticated(true);
       setAccountEmail(creds?.user || emailHint || '');
       await loadSenders();
     } catch (error) {
+      if (attemptId !== oauthAttemptId.current) return;
       console.error('Microsoft login failed:', error);
-      setStatus(error?.message || "Microsoft sign-in failed. Please try again.");
+      setOauthPending(false);
+      if (!String(error?.message || '').toLowerCase().includes('cancelled')) {
+        setStatus(error?.message || "Microsoft sign-in failed. Please try again.");
+      }
     } finally {
-      loginInFlight.current = false;
-      setLoading(false);
+      if (attemptId === oauthAttemptId.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -389,9 +411,11 @@ export default function App() {
           {!isAuthenticated ? (
             <LoginPanel
               loading={loading}
+              oauthPending={oauthPending}
               status={status}
               onLogin={handleLogin}
               onMicrosoftLogin={handleMicrosoftLogin}
+              onCancelMicrosoftLogin={handleCancelMicrosoftLogin}
             />
           ) : (
             <ReviewSession

@@ -78,6 +78,12 @@ export class MailService {
     return this.#credentials;
   }
 
+  async cancelMicrosoftOAuth() {
+    if (window.desktopAPI?.cancelMicrosoftOAuth) {
+      await window.desktopAPI.cancelMicrosoftOAuth();
+    }
+  }
+
   async getStoredCredentials() {
     if (!window.desktopAPI) return null;
     if (this.#credentials) return this.#credentials;

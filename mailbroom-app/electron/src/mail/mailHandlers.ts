@@ -174,6 +174,11 @@ export function registerMailHandlers(ipcMain: IpcMain) {
     }
   });
 
+  ipcMain.handle('cancel-microsoft-oauth', async () => {
+    microsoftOAuth.cancel();
+    return { success: true };
+  });
+
   // Credential storage handlers (safeStorage)
   ipcMain.handle('email-save-credentials', async (_event, config: ProviderConfig) => {
     const saved = saveEmailCredentials(config);

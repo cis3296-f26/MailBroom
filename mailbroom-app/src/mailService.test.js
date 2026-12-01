@@ -266,3 +266,17 @@ test('getToken returns pass when accessToken is absent', async () => {
   await service.authenticate({ user: 'test@example.com', pass: 'app-pass-1234' });
   assert.equal(service.getToken(), 'app-pass-1234');
 });
+
+test('cancelMicrosoftOAuth delegates to desktopAPI.cancelMicrosoftOAuth', async () => {
+  let cancelled = false;
+  globalThis.window.desktopAPI = createDesktopAPIMock({
+    cancelMicrosoftOAuth: async () => {
+      cancelled = true;
+      return { success: true };
+    },
+  });
+
+  const service = new MailService();
+  await service.cancelMicrosoftOAuth();
+  assert.equal(cancelled, true);
+});
