@@ -37,4 +37,22 @@ describe('LoginPanel', () => {
       pass: 'abcdefghijklmnop',
     }));
   });
+
+  it('forwards Microsoft sign-in clicks to onMicrosoftLogin', async () => {
+    const user = userEvent.setup();
+    const onMicrosoftLogin = vi.fn();
+    render(
+      <LoginPanel
+        loading={false}
+        status=""
+        onLogin={vi.fn()}
+        onMicrosoftLogin={onMicrosoftLogin}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText('you@example.com'), 'user@outlook.com');
+    await user.click(screen.getByRole('button', { name: 'Sign in with Microsoft' }));
+
+    expect(onMicrosoftLogin).toHaveBeenCalledWith('user@outlook.com');
+  });
 });

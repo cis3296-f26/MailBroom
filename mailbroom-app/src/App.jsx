@@ -391,6 +391,7 @@ export default function App() {
               loading={loading}
               status={status}
               onLogin={handleLogin}
+              onMicrosoftLogin={handleMicrosoftLogin}
             />
           ) : (
             <ReviewSession
