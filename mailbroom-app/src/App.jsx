@@ -36,7 +36,6 @@ export default function App() {
   const sessionEpoch = useRef(0);
   const historyRevision = useRef(0);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [failed, setFailed] = useState([]);
   const [senders, setSenders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
@@ -81,7 +80,6 @@ export default function App() {
     setLoading(true);
     setStatus('');
     setLoadError('');
-    setFailed([]);
 
     try {
       if (epoch !== sessionEpoch.current) return;
@@ -171,6 +169,15 @@ export default function App() {
     return result;
   };
 
+  const markManualUnsubscribe = async (entry) => {
+    const url = entry.httpsUrl || entry.https;
+    if (url) {
+      await window.desktopAPI.openExternal(url);
+    }
+    await recordReview(entry, 'manual', sessionEpoch.current);
+    setStatus(`Opened website for ${entry.from}.`);
+  };
+
   // Wait for the welcome screen before checking the saved session.
   useEffect(() => {
     if (!hasStarted) return;
@@ -251,20 +258,16 @@ export default function App() {
       loadInFlight.current = false;
       loginInFlight.current = false;
 
-      // Clear any pending unsubscribe timers
       Object.values(timers.current).forEach((t) => clearTimeout(t));
       timers.current = {};
       setPending([]);
 
-      // Reset UI state
       setLoading(false);
       setLoadError('');
       setSenders([]);
-      setFailed([]);
       setIsAuthenticated(false);
       setStatus('Signed out.');
 
-      // Logout of gmailApi, clears tokens and processing requests
       await gmailApi.logout();
     } catch (err) {
       console.error('Logout failed:', err);
@@ -274,6 +277,7 @@ export default function App() {
   const handleUnsubscribe = async (s) => {
     const epoch = sessionEpoch.current;
     let outcome = 'requested';
+    
     try {
       const result = await gmailApi.unsubscribe(s);
       if (!result.ok) throw new Error(result.message || 'Unsubscribe failed');
@@ -282,9 +286,15 @@ export default function App() {
     } catch (err) {
       console.error(err);
       if (epoch !== sessionEpoch.current) return;
-      setFailed((items) => [...items, s.from]);
-      setStatus(err?.message || `Could not unsubscribe from ${s.from}. Please try again.`);
-      return;
+
+      // Remove from swipe deck
+      setSenders((prev) => prev.filter((sender) => sender.from !== s.from));
+      
+      // Show a message telling them to check history
+      setStatus(`Could not unsubscribe automatically from ${s.from}. Please check History.`);
+      
+      // Mark it as failed in the database
+      outcome = 'failed';
     }
     if (epoch === sessionEpoch.current) await recordReview(s, outcome, epoch);
   };
@@ -302,12 +312,10 @@ export default function App() {
     clearTimeout(timers.current[s.from]);
     delete timers.current[s.from];
     setPending((p) => p.filter((x) => x.from !== s.from));
-
     setStatus(`Cancelled unsubscribe for ${s.from}`);
   };
 
   const handleDecision = async (sender, action) => {
-    // Handle the actual app logic
     if (action === 'unsubscribe') {
       scheduleUnsubscribe(sender);
     } else {
@@ -383,6 +391,7 @@ export default function App() {
             onHome={navigateHome}
             authenticated={isAuthenticated}
             onTrashSender={trashSenderMessages}
+            onMarkManual={markManualUnsubscribe}
           />
         )}
         <div id="home" hidden={activePage !== 'Home'}>
@@ -398,7 +407,6 @@ export default function App() {
               loadError={loadError}
               status={status}
               senders={senders}
-              failed={failed}
               emailsPerSession={settings.emailsPerSession}
               swipePreference={settings.swipePreference}
               onRetryLoad={loadSenders}

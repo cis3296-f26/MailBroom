@@ -6,7 +6,6 @@ export default function ReviewSession({
   loadError,
   status,
   senders,
-  failed,
   emailsPerSession,
   swipePreference,
   onRetryLoad,
@@ -32,12 +31,6 @@ export default function ReviewSession({
           onDecision={onDecision}
           swipePreference={swipePreference}
         />
-      )}
-      {failed.length > 0 && (
-        <div className="card-failed">
-          <p>Couldn't unsubscribe from {failed.length}:</p>
-          <ul>{failed.map((failure) => <li key={failure}>{failure}</li>)}</ul>
-        </div>
       )}
 
       {!loading && !loadError && senders.length === 0 && (

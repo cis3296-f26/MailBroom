@@ -17,7 +17,9 @@ export function createReviewHistory(preferences = Preferences) {
     const { value } = await preferences.get({ key: 'reviewHistory' });
     const entries = JSON.parse(value || '[]');
     if (!Array.isArray(entries)) throw new Error('Invalid review history');
-    return entries.filter((entry) => entry && typeof entry.from === 'string' && typeof entry.email === 'string' && ['kept', 'requested', 'filtered'].includes(entry.outcome));
+    
+    // ADDED 'failed' AND 'manual' TO THE ALLOWED LIST
+    return entries.filter((entry) => entry && typeof entry.from === 'string' && typeof entry.email === 'string' && ['kept', 'requested', 'filtered', 'failed', 'manual'].includes(entry.outcome));
   };
 
   return {
@@ -27,7 +29,15 @@ export function createReviewHistory(preferences = Preferences) {
         const email = getSenderIdentity(sender.from).email.toLowerCase();
         const entries = await read();
         const next = [
-          { email, from: sender.from, outcome, reviewedAt: new Date().toISOString() },
+          { 
+            email, 
+            from: sender.from, 
+            outcome, 
+            reviewedAt: new Date().toISOString(),
+            // ADDED THESE TWO LINES TO SAVE THE URLS
+            httpsUrl: sender.httpsUrl || sender.https,
+            mailtoUrl: sender.mailtoUrl || sender.mailto
+          },
           ...entries.filter((entry) => entry.email !== email),
         ];
         await preferences.set({ key: 'reviewHistory', value: JSON.stringify(next) });
