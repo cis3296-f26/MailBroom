@@ -64,20 +64,6 @@ export class MailService {
     return this.#credentials;
   }
 
-  async loginWithMicrosoft(loginHint) {
-    if (!window.desktopAPI?.startMicrosoftOAuth) {
-      throw new Error('Microsoft OAuth is not supported on this platform.');
-    }
-
-    const res = await window.desktopAPI.startMicrosoftOAuth(loginHint?.trim() || undefined);
-    if (!res?.success || !res.data) {
-      throw new Error(res?.error || 'Microsoft authentication failed.');
-    }
-
-    this.#credentials = res.data;
-    return this.#credentials;
-  }
-
   async getStoredCredentials() {
     if (!window.desktopAPI) return null;
     if (this.#credentials) return this.#credentials;
@@ -116,7 +102,7 @@ export class MailService {
   }
 
   getToken() {
-    return this.#credentials?.accessToken || this.#credentials?.pass || null;
+    return this.#credentials?.pass || null;
   }
 
   async loadSenders(limit = 50) {
