@@ -7,7 +7,7 @@ export default function ReviewSession({
   status,
   senders,
   decisions = [],
-  failed,
+  failed = [],
   emailsPerSession,
   swipePreference,
   colorMode = 'classic',

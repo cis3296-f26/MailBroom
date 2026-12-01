@@ -15,7 +15,7 @@ import AppHeader from './components/AppHeader';
 import LoginPanel from './components/LoginPanel';
 import ReviewSession from './components/ReviewSession';
 
-const UNDO_MS = 6000; // time for the user to undo either review action
+const UNDO_MS = 6000;
 
 export default function App() {
   const [hasStarted, setHasStarted] = useState(false);
@@ -179,7 +179,15 @@ export default function App() {
     return result;
   };
 
-  // Wait for the welcome screen before checking the saved session.
+  const markManualUnsubscribe = async (entry) => {
+    const url = entry.httpsUrl || entry.https;
+    if (url) {
+      await window.desktopAPI.openExternal(url);
+    }
+    await recordReview(entry, 'manual', sessionEpoch.current);
+    setStatus(`Opened website for ${entry.from}.`);
+  };
+
   useEffect(() => {
     if (!hasStarted) return;
     const controller = new AbortController();
@@ -244,12 +252,10 @@ export default function App() {
       loadInFlight.current = false;
       loginInFlight.current = false;
 
-      // Clear any pending review timers
       Object.values(timers.current).forEach((review) => review.cancel());
       timers.current = {};
       setPending([]);
 
-      // Reset UI state
       setLoading(false);
       setLoadError('');
       setSenders([]);
@@ -258,7 +264,6 @@ export default function App() {
       setIsAuthenticated(false);
       setStatus('Signed out.');
 
-      // Logout of gmailApi, clears tokens and processing requests
       await gmailApi.logout();
     } catch (err) {
       console.error('Logout failed:', err);
@@ -276,9 +281,9 @@ export default function App() {
     } catch (err) {
       console.error(err);
       if (epoch !== sessionEpoch.current) return;
-      setFailed((items) => [...items, s.from]);
-      setStatus(err?.message || `Could not unsubscribe from ${s.from}. Please try again.`);
-      return;
+      
+      outcome = 'failed';
+      setStatus(`Could not unsubscribe from ${s.from}. Please check the History tab to manually unsubscribe.`);
     }
     if (epoch === sessionEpoch.current) await recordReview(s, outcome, epoch);
   };
@@ -308,7 +313,6 @@ export default function App() {
   };
 
   const undoDecision = (sender) => {
-    // An expired decision has already started saving and can no longer be undone.
     if (!timers.current[sender.from]?.cancel()) return;
     delete timers.current[sender.from];
     setPending((items) => items.filter((item) => item.from !== sender.from));
@@ -378,6 +382,7 @@ export default function App() {
             onHome={navigateHome}
             authenticated={isAuthenticated}
             onTrashSender={trashSenderMessages}
+            onMarkManual={markManualUnsubscribe}
             colorMode={settings.colorMode}
           />
         )}
