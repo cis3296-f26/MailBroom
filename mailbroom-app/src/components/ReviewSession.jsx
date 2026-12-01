@@ -6,9 +6,11 @@ export default function ReviewSession({
   loadError,
   status,
   senders,
+  decisions = [],
   failed,
   emailsPerSession,
   swipePreference,
+  colorMode = 'classic',
   onRetryLoad,
   onSignInAgain,
   onDecision,
@@ -29,8 +31,10 @@ export default function ReviewSession({
         <SenderCard
           key={senders.map((sender) => sender.from).join('|')}
           senders={senders}
+          decisions={decisions}
           onDecision={onDecision}
           swipePreference={swipePreference}
+          colorMode={colorMode}
         />
       )}
       {failed.length > 0 && (
