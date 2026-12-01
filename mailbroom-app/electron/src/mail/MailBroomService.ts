@@ -47,9 +47,9 @@ export class MailBroomService {
           ? `"${msg.envelope.from[0].name}" <${rawAddress}>`
           : rawAddress;
 
-        // Extract https or mailto link for unsubscribe
-        const httpsMatch = headerString.match(/<(https:\/\/[^>]+)>/i);
-        const mailtoMatch = headerString.match(/<(mailto:[^>]+)>/i);
+        // Extract https or mailto link for unsubscribe (Handles both <https://...> and https://...)
+        const httpsMatch = headerString.match(/(?:<)?(https:\/\/[^>\s]+)(?:>)?/i);
+        const mailtoMatch = headerString.match(/(?:<)?(mailto:[^>\s]+)(?:>)?/i);
         const oneClick = /list-unsubscribe-post:[^\r\n]*one-click/i.test(headerString);
 
         const isRead = Boolean(
@@ -125,11 +125,16 @@ export class MailBroomService {
       try {
         const response = await fetch(httpsLink, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          headers: { 
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'MailBroom/1.0'
+          },
           body: 'List-Unsubscribe=One-Click',
+          redirect: 'follow'
         });
 
-        if (response.ok) {
+        // Accept 200 OK or 202 Accepted or 204 No Content
+        if (response.ok || response.status === 202 || response.status === 204) {
           return {
             ok: true,
             message: `Unsubscribe request sent for ${candidate.name || candidate.email}`,

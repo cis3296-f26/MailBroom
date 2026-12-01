@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { getSenderIdentity } from '../senderIdentity';
 import { summarizeHistory } from '../history';
 import trashIcon from '../assets/trash_icon.png';
+import webIcon from '../assets/web.png'; // <-- IMPORTED THE WEB ICON
 import './HistoryTrash.css';
 
 const labels = { 
@@ -76,16 +77,17 @@ function HistoryItem({ entry, onTrashSender, onMarkManual }) {
       {/* ACTIONS ROW */}
       {entry.outcome !== 'kept' && (
         <>
-          <div className="history-trash-action" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="history-trash-action">
             
-            {/* NEW: Visit Website Button */}
+            {/* Visit Website Button with Icon */}
             {entry.outcome === 'failed' && (entry.httpsUrl || entry.https) && (
               <button 
                 className="history-visit-button"
                 onClick={() => onMarkManual(entry)}
                 title="Visit website to unsubscribe manually"
+                aria-label="Visit website"
               >
-                Visit Site
+                <img src={webIcon} alt="" />
               </button>
             )}
 
