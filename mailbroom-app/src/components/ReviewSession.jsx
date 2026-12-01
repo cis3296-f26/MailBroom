@@ -7,7 +7,6 @@ export default function ReviewSession({
   status,
   senders,
   decisions = [],
-  failed,
   emailsPerSession,
   swipePreference,
   colorMode = 'classic',
@@ -36,12 +35,6 @@ export default function ReviewSession({
           swipePreference={swipePreference}
           colorMode={colorMode}
         />
-      )}
-      {failed.length > 0 && (
-        <div className="card-failed">
-          <p>Couldn't unsubscribe from {failed.length}:</p>
-          <ul>{failed.map((failure) => <li key={failure}>{failure}</li>)}</ul>
-        </div>
       )}
 
       {!loading && !loadError && senders.length === 0 && (

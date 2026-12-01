@@ -27,6 +27,15 @@ function createDesktopAPIMock(overrides = {}) {
     fetchEmails: async () => ({ success: true, data: [] }),
     sendUnsubscribe: async () => ({ success: true, message: 'Unsubscribed' }),
     deleteMessages: async () => ({ success: true, count: 0 }),
+    startMicrosoftOAuth: async (loginHint) => ({
+      success: true,
+      data: {
+        user: loginHint || 'user@outlook.com',
+        authType: 'oauth',
+        accessToken: 'mock-access-token',
+        refreshToken: 'mock-refresh-token',
+      },
+    }),
     ...overrides,
   };
 }
@@ -189,4 +198,71 @@ test('trashSenderMessages validates email format and maps IPC count to result ob
   const result = await service.trashSenderMessages('news@store.com');
   assert.equal(deletedTarget, 'news@store.com');
   assert.deepEqual(result, { found: 4, trashed: 4, failed: 0 });
+});
+
+test('loginWithMicrosoft delegates to startMicrosoftOAuth, stores credentials, and sets isAuthenticated', async () => {
+  let passedHint = null;
+  globalThis.window.desktopAPI = createDesktopAPIMock({
+    startMicrosoftOAuth: async (hint) => {
+      passedHint = hint;
+      return {
+        success: true,
+        data: {
+          user: hint || 'user@outlook.com',
+          authType: 'oauth',
+          accessToken: 'mock-access-token',
+          refreshToken: 'mock-refresh-token',
+          expiresAt: Date.now() + 3600000,
+        },
+      };
+    },
+  });
+
+  const service = new MailService();
+  assert.equal(service.isAuthenticated, false);
+  assert.equal(service.getToken(), null);
+
+  const creds = await service.loginWithMicrosoft('  test@outlook.com  ');
+  assert.equal(passedHint, 'test@outlook.com');
+  assert.equal(creds.user, 'test@outlook.com');
+  assert.equal(creds.accessToken, 'mock-access-token');
+  assert.equal(service.isAuthenticated, true);
+  assert.equal(service.getUserEmail(), 'test@outlook.com');
+  assert.equal(service.getToken(), 'mock-access-token');
+});
+
+test('loginWithMicrosoft throws and keeps isAuthenticated false when OAuth fails or is cancelled', async () => {
+  globalThis.window.desktopAPI = createDesktopAPIMock({
+    startMicrosoftOAuth: async () => ({
+      success: false,
+      error: 'Authentication timed out or was cancelled.',
+    }),
+  });
+
+  const service = new MailService();
+  await assert.rejects(
+    service.loginWithMicrosoft('test@outlook.com'),
+    /Authentication timed out or was cancelled/
+  );
+  assert.equal(service.isAuthenticated, false);
+  assert.equal(service.getToken(), null);
+});
+
+test('loginWithMicrosoft throws when startMicrosoftOAuth is not available on platform', async () => {
+  globalThis.window.desktopAPI = createDesktopAPIMock({
+    startMicrosoftOAuth: undefined,
+  });
+
+  const service = new MailService();
+  await assert.rejects(
+    service.loginWithMicrosoft('test@outlook.com'),
+    /Microsoft OAuth is not supported on this platform/
+  );
+  assert.equal(service.isAuthenticated, false);
+});
+
+test('getToken returns pass when accessToken is absent', async () => {
+  const service = new MailService();
+  await service.authenticate({ user: 'test@example.com', pass: 'app-pass-1234' });
+  assert.equal(service.getToken(), 'app-pass-1234');
 });

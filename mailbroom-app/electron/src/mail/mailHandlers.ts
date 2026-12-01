@@ -5,6 +5,9 @@ import { ImapClient } from './ImapClient';
 import { SmtpClient } from './SmtpClient';
 import { MailBroomService } from './MailBroomService';
 import { ProviderConfig, Sender } from './types';
+import { MicrosoftOAuth } from './MicrosoftOAuth';
+
+const microsoftOAuth = new MicrosoftOAuth();
 
 // Encrypted Credential Storage using safeStorage (DPAPI / Keychain)
 const CREDENTIALS_FILE_NAME = 'email-credentials.enc';
@@ -60,10 +63,30 @@ export function clearEmailCredentials(): void {
   }
 }
 
+// Microsoft OAuth helpers: ensures access token is fresh before connection
+export async function ensureValidTokens(config: ProviderConfig): Promise<ProviderConfig> {
+  if (config.authType === 'oauth' && config.refreshToken) {
+    const isExpiringSoon = !config.expiresAt || Date.now() >= (config.expiresAt - 5 * 60 * 1000);
+    if (isExpiringSoon) {
+      try {
+        const tokens = await microsoftOAuth.refreshTokens(config.refreshToken);
+        config.accessToken = tokens.accessToken;
+        config.refreshToken = tokens.refreshToken || config.refreshToken;
+        config.expiresAt = tokens.expiresAt;
+        saveEmailCredentials(config);
+      } catch (err) {
+        console.error('Failed to refresh Microsoft OAuth token:', err);
+      }
+    }
+  }
+  return config;
+}
+  
 export function registerMailHandlers(ipcMain: IpcMain) {
   // Test connection and credentials without fetching full mailbox
-  ipcMain.handle('verify-credentials', async (_event, config: ProviderConfig) => {
+  ipcMain.handle('verify-credentials', async (_event, rawConfig: ProviderConfig) => {
     try {
+      const config = await ensureValidTokens(rawConfig);
       const imap = new ImapClient(config);
       await imap.connect();
       await imap.disconnect();
@@ -74,15 +97,14 @@ export function registerMailHandlers(ipcMain: IpcMain) {
     }
   });
 
-  // Fetch candidate senders with unsubscribe options
-  // Added limit parameter 
-  ipcMain.handle('fetch-emails', async (_event, config: ProviderConfig, limit: number = 50) => {
+  // Fetch candidate senders with unsubscribe options 
+  ipcMain.handle('fetch-emails', async (_event, rawConfig: ProviderConfig, limit: number = 50) => {
     try {
+      const config = await ensureValidTokens(rawConfig);
       const imap = new ImapClient(config);
       const smtp = new SmtpClient(config);
       const service = new MailBroomService(imap, smtp);
       
-      //PASSED limit 
       const candidates = await service.getUnsubscribeCandidates(limit);
       return { success: true, data: candidates };
     } catch (error: any) {
@@ -92,8 +114,9 @@ export function registerMailHandlers(ipcMain: IpcMain) {
   });
 
   // Execute unsubscribe (automated One-Click POST or SMTP email; defers non-one-click web popups)
-  ipcMain.handle('send-unsubscribe', async (_event, config: ProviderConfig, candidate: Sender) => {
+  ipcMain.handle('send-unsubscribe', async (_event, rawConfig: ProviderConfig, candidate: Sender) => {
     try {
+      const config = await ensureValidTokens(rawConfig);
       const imap = new ImapClient(config);
       const smtp = new SmtpClient(config);
       const service = new MailBroomService(imap, smtp);
@@ -106,8 +129,9 @@ export function registerMailHandlers(ipcMain: IpcMain) {
     }
   });
 
-  ipcMain.handle('delete-messages', async (event, config: ProviderConfig, senderEmail: string) => {
+  ipcMain.handle('delete-messages', async (event, rawConfig: ProviderConfig, senderEmail: string) => {
     try {
+      const config = await ensureValidTokens(rawConfig);
       const imap = new ImapClient(config);
       const smtp = new SmtpClient(config);
       const service = new MailBroomService(imap, smtp);
@@ -117,6 +141,36 @@ export function registerMailHandlers(ipcMain: IpcMain) {
     } catch (error: any) {
       console.error('Failed to delete messages:', error);
       return { success: false, error: error.message };
+    }
+  });
+
+  // Microsoft OAuth start flow
+  ipcMain.handle('start-microsoft-oauth', async (_event, loginHint?: string) => {
+    try {
+      const tokens = await microsoftOAuth.authenticate(loginHint);
+      const userEmail = tokens.userEmail || loginHint || '';
+      if (!userEmail) {
+        throw new Error('Could not determine email address from Microsoft authentication.');
+      }
+
+      const config: ProviderConfig = {
+        user: userEmail,
+        authType: 'oauth',
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        expiresAt: tokens.expiresAt,
+        host: 'outlook.office365.com',
+        port: 993,
+        smtpHost: 'smtp.office365.com',
+        smtpPort: 587,
+        secure: true,
+      };
+
+      saveEmailCredentials(config);
+      return { success: true, data: config };
+    } catch (error: any) {
+      console.error('Microsoft OAuth failed:', error);
+      return { success: false, error: error?.message || 'Authentication failed' };
     }
   });
 

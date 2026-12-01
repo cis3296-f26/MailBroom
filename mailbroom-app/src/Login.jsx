@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { resolveProvider } from './emailProviders';
 
-export default function Login({ onLogin, loading }) {
+export default function Login({ onLogin, onMicrosoftLogin, loading }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -74,6 +74,62 @@ export default function Login({ onLogin, loading }) {
 
   return (
     <div style={{ maxWidth: 420, margin: '0 auto', textAlign: 'left' }}>
+      {/* 1-Click Fast OAuth */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => {
+            setValidationError('');
+            if (onMicrosoftLogin) {
+              onMicrosoftLogin(email.trim() || undefined);
+            }
+          }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            width: '100%',
+            padding: '11px 16px',
+            backgroundColor: '#ffffff',
+            color: '#1f2937',
+            border: '1px solid #d1d5db',
+            borderRadius: 10,
+            fontSize: 15,
+            fontWeight: 600,
+            cursor: loading ? 'not-allowed' : 'pointer',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+            transition: 'background-color 0.15s ease, border-color 0.15s ease',
+          }}
+          onMouseEnter={(e) => {
+            if (!loading) e.currentTarget.style.backgroundColor = '#f9fafb';
+          }}
+          onMouseLeave={(e) => {
+            if (!loading) e.currentTarget.style.backgroundColor = '#ffffff';
+          }}
+        >
+          <svg width="20" height="20" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+            <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+            <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+            <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+          </svg>
+          {loading ? 'Waiting for Microsoft sign-in...' : 'Sign in with Microsoft'}
+        </button>
+        <span style={{ fontSize: 12, color: '#6b7280', textAlign: 'center' }}>
+          Outlook, Hotmail, or Microsoft Live
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', margin: '14px 0 16px', gap: 10 }}>
+        <div style={{ flex: 1, height: 1, backgroundColor: '#e5e7eb' }} />
+        <span style={{ fontSize: 12, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 500 }}>
+          or with App Password
+        </span>
+        <div style={{ flex: 1, height: 1, backgroundColor: '#e5e7eb' }} />
+      </div>
+
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
@@ -99,7 +155,7 @@ export default function Login({ onLogin, loading }) {
               borderRadius: 10,
               border: '1px solid #d1d5db',
               fontSize: 15,
-              boxSizing: 'border-box'
+              boxSizing: 'border-box',
             }}
           />
         </div>
@@ -135,7 +191,7 @@ export default function Login({ onLogin, loading }) {
                 border: '1px solid #d1d5db',
                 fontSize: 15,
                 boxSizing: 'border-box',
-                fontFamily: showPassword ? 'inherit' : 'monospace'
+                fontFamily: showPassword ? 'inherit' : 'monospace',
               }}
             />
             <button
@@ -150,7 +206,7 @@ export default function Login({ onLogin, loading }) {
                 border: 'none',
                 color: '#6b7280',
                 fontSize: 12,
-                cursor: 'pointer'
+                cursor: 'pointer',
               }}
             >
               {showPassword ? 'Hide' : 'Show'}
