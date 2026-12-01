@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './App.css';
+import './components/ChristmasTheme.css';
 import { mailService as gmailApi } from './mailService.js';
 import UndoPopup from './UndoPopup';
+import { deferReview } from './pendingReview';
 import BottomNav from './components/BottomNav';
 import Welcome from './components/Welcome';
 import History from './components/History';
@@ -13,7 +15,7 @@ import AppHeader from './components/AppHeader';
 import LoginPanel from './components/LoginPanel';
 import ReviewSession from './components/ReviewSession';
 
-const UNDO_MS = 6000; // time for the user to undo an unsubscribe action
+const UNDO_MS = 6000; // time for the user to undo either review action
 
 export default function App() {
   const [hasStarted, setHasStarted] = useState(false);
@@ -37,6 +39,7 @@ export default function App() {
   const historyRevision = useRef(0);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [senders, setSenders] = useState([]);
+  const [sessionDecisions, setSessionDecisions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -73,6 +76,10 @@ export default function App() {
     return () => controller.abort();
   }, [isAuthenticated, activePage, accountEmail, profileRetry]);
 
+  useEffect(() => {
+    document.documentElement.dataset.colorMode = settings.colorMode;
+  }, [settings.colorMode]);
+
   const loadSenders = useCallback(async () => {
     if (loadInFlight.current) return;
     const epoch = sessionEpoch.current;
@@ -87,6 +94,7 @@ export default function App() {
 
       if (gmailApi.isActive && data) {
         setSenders(data);
+        setSessionDecisions((items) => items.filter((item) => timers.current[item.sender.from] && data.some((sender) => sender.from === item.sender.from)));
       }
     } catch (err) {
       if (gmailApi.isCancelled(err)) {
@@ -246,6 +254,10 @@ export default function App() {
     }
   };
 
+  useEffect(() => () => {
+    Object.values(timers.current).forEach((review) => review.cancel());
+  }, []);
+
   const handleLogout = async () => {
     try {
       sessionEpoch.current += 1;
@@ -258,13 +270,15 @@ export default function App() {
       loadInFlight.current = false;
       loginInFlight.current = false;
 
-      Object.values(timers.current).forEach((t) => clearTimeout(t));
+      // Clear any pending review timers
+      Object.values(timers.current).forEach((review) => review.cancel());
       timers.current = {};
       setPending([]);
 
       setLoading(false);
       setLoadError('');
       setSenders([]);
+      setSessionDecisions([]);
       setIsAuthenticated(false);
       setStatus('Signed out.');
 
@@ -299,36 +313,39 @@ export default function App() {
     if (epoch === sessionEpoch.current) await recordReview(s, outcome, epoch);
   };
 
-  const scheduleUnsubscribe = async (s) => {
-    setPending((p) => [...p, s]);
-    timers.current[s.from] = setTimeout(() => {
-      delete timers.current[s.from];
-      setPending((p) => p.filter((x) => x.from !== s.from));
-      handleUnsubscribe(s);
+  const handleKeep = async (sender) => {
+    const epoch = sessionEpoch.current;
+    try {
+      await gmailApi.keepSender(sender);
+      if (epoch !== sessionEpoch.current) return;
+      setStatus(`Kept ${sender.from}`);
+      await recordReview(sender, 'kept', epoch);
+    } catch {
+      if (epoch === sessionEpoch.current) setStatus(`Could not save ${sender.from} as kept. Please try again.`);
+    }
+  };
+
+  const handleDecision = (sender, action) => {
+    if (timers.current[sender.from]) return;
+    setSessionDecisions((items) => [...items, { sender, action }]);
+    setPending((items) => [...items, { ...sender, action }]);
+    timers.current[sender.from] = deferReview(() => {
+      delete timers.current[sender.from];
+      setPending((items) => items.filter((item) => item.from !== sender.from));
+      if (action === 'keep') handleKeep(sender);
+      else handleUnsubscribe(sender);
     }, UNDO_MS);
   };
 
-  const undoUnsubscribe = async (s) => {
-    clearTimeout(timers.current[s.from]);
-    delete timers.current[s.from];
-    setPending((p) => p.filter((x) => x.from !== s.from));
-    setStatus(`Cancelled unsubscribe for ${s.from}`);
-  };
-
-  const handleDecision = async (sender, action) => {
-    if (action === 'unsubscribe') {
-      scheduleUnsubscribe(sender);
-    } else {
-      const epoch = sessionEpoch.current;
-      try {
-        await gmailApi.keepSender(sender);
-        if (epoch !== sessionEpoch.current) return;
-        setStatus(`Kept ${sender.from}`);
-        await recordReview(sender, 'kept', epoch);
-      } catch {
-        setStatus(`Could not save ${sender.from} as kept. Please try again.`);
-      }
-    }
+  const undoDecision = (sender) => {
+    // An expired decision has already started saving and can no longer be undone.
+    if (!timers.current[sender.from]?.cancel()) return;
+    delete timers.current[sender.from];
+    setPending((items) => items.filter((item) => item.from !== sender.from));
+    setSessionDecisions((items) => items.filter((item) => item.sender.from !== sender.from));
+    setSenders((items) => [sender, ...items.filter((item) => item.from !== sender.from)]);
+    setStatus(`Undid ${sender.action === 'keep' ? 'Keep' : 'Unsubscribe'} for ${sender.from}`);
+    setActivePage('Home');
   };
 
   const handleSettingsRetry = () => {
@@ -392,6 +409,7 @@ export default function App() {
             authenticated={isAuthenticated}
             onTrashSender={trashSenderMessages}
             onMarkManual={markManualUnsubscribe}
+            colorMode={settings.colorMode}
           />
         )}
         <div id="home" hidden={activePage !== 'Home'}>
@@ -407,8 +425,10 @@ export default function App() {
               loadError={loadError}
               status={status}
               senders={senders}
+              decisions={sessionDecisions}
               emailsPerSession={settings.emailsPerSession}
               swipePreference={settings.swipePreference}
+              colorMode={settings.colorMode}
               onRetryLoad={loadSenders}
               onSignInAgain={handleLogin}
               onDecision={handleDecision}
@@ -416,7 +436,7 @@ export default function App() {
           )}
         </div>
       </main>
-      {isAuthenticated && <UndoPopup pending={pending} onUndo={undoUnsubscribe} />}
+      {isAuthenticated && <UndoPopup pending={pending} onUndo={undoDecision} />}
       <BottomNav activePage={activePage} onNavigate={setActivePage} />
     </div>
   );

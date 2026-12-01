@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { getSenderIdentity } from '../senderIdentity';
 import { summarizeHistory } from '../history';
+import SenderAvatar from './SenderAvatar';
 import trashIcon from '../assets/trash_icon.png';
-import webIcon from '../assets/web.png'; // <-- IMPORTED THE WEB ICON
+import webIcon from '../assets/web.png';
 import './HistoryTrash.css';
 
 const labels = { 
@@ -13,9 +14,8 @@ const labels = {
   failed: "Couldn't unsubscribe automatically"
 };
 
-function HistoryItem({ entry, onTrashSender, onMarkManual }) {
+function HistoryItem({ entry, onTrashSender, onMarkManual, colorMode }) {
   const identity = getSenderIdentity(entry.from);
-  const [failed, setFailed] = useState(false);
   const [confirmingTrash, setConfirmingTrash] = useState(false);
   const [trashing, setTrashing] = useState(false);
   const [trashComplete, setTrashComplete] = useState(false);
@@ -48,11 +48,7 @@ function HistoryItem({ entry, onTrashSender, onMarkManual }) {
 
   return (
     <li className="history-item">
-      <div className="history-avatar" aria-hidden="true">
-        {identity.iconUrl && !failed
-          ? <img src={identity.iconUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-          : identity.initials}
-      </div>
+      <SenderAvatar identity={identity} colorMode={colorMode} className="history-avatar" />
       
       <div className="history-sender">
         <h3>{identity.name}</h3>
@@ -74,12 +70,10 @@ function HistoryItem({ entry, onTrashSender, onMarkManual }) {
         </span>
       </div>
       
-      {/* ACTIONS ROW */}
       {entry.outcome !== 'kept' && (
         <>
           <div className="history-trash-action">
             
-            {/* Visit Website Button with Icon */}
             {entry.outcome === 'failed' && (entry.httpsUrl || entry.https) && (
               <button 
                 className="history-visit-button"
@@ -91,7 +85,6 @@ function HistoryItem({ entry, onTrashSender, onMarkManual }) {
               </button>
             )}
 
-            {/* Existing Trash Button */}
             {!confirmingTrash && !trashComplete && (
               <button
                 className="history-trash-button"
@@ -128,7 +121,7 @@ function HistoryItem({ entry, onTrashSender, onMarkManual }) {
   );
 }
 
-export default function History({ entries, loading, error, onRetry, onHome, authenticated, onTrashSender, onMarkManual }) {
+export default function History({ entries, loading, error, onRetry, onHome, authenticated, onTrashSender, onMarkManual, colorMode = 'classic' }) {
   const [filter, setFilter] = useState('all');
   const summary = summarizeHistory(entries, filter);
   
@@ -157,6 +150,7 @@ export default function History({ entries, loading, error, onRetry, onHome, auth
                   entry={entry} 
                   onTrashSender={onTrashSender} 
                   onMarkManual={onMarkManual} 
+                  colorMode={colorMode} 
                 />
               ))}
             </ul>

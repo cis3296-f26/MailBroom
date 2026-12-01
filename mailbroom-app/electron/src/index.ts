@@ -1,13 +1,14 @@
 import type { CapacitorElectronConfig } from '@capacitor-community/electron';
 import { getCapacitorElectronConfig, setupElectronDeepLinking } from '@capacitor-community/electron';
 import type { MenuItemConstructorOptions } from 'electron';
-import { app, MenuItem, ipcMain } from 'electron';
+import { app, MenuItem, ipcMain, net } from 'electron';
 import electronIsDev from 'electron-is-dev';
 import unhandled from 'electron-unhandled';
 import { autoUpdater } from 'electron-updater';
 
 import { ElectronCapacitorApp, setupContentSecurityPolicy, setupReloadWatcher } from './setup';
 import { registerMailHandlers } from './mail/mailHandlers';
+import { loadSenderIcon } from './senderIcon';
 
 // Graceful handling of unhandled errors.
 unhandled();
@@ -43,6 +44,9 @@ if (electronIsDev) {
   app.whenReady().then(() => {
     // Security - Set Content-Security-Policy based on whether or not we are in dev mode.
     setupContentSecurityPolicy(myCapacitorApp.getCustomURLScheme());
+
+    ipcMain.handle('sender-icon', (_event, url: string) =>
+      loadSenderIcon(url, (iconUrl) => net.fetch(iconUrl, { signal: AbortSignal.timeout(8000) })));
 
     // Initialize our app, build windows, and load content.
     myCapacitorApp.init();
