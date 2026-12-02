@@ -84,23 +84,32 @@ export class ImapClient {
   }
 
   /**
-   * Deletes all emails associated with a sender's email
-   * @param senderEmail 
-   * @returns {Promise<number>} representing number of emails deleted
+   * Moves all inbox emails from a sender into the account's Trash mailbox.
+   * @param senderEmail Sender address to match
+   * @returns Number of messages moved
    */
   async deleteMessagesBySender(senderEmail: string): Promise<number> {
     if (!this.lock) throw new Error('Mailbox is not locked.');
 
-    const sequenceArray = await this.client.search({ from: senderEmail });
+    const uids = await this.client.search({ from: senderEmail }, { uid: true });
 
-    if (!sequenceArray || sequenceArray.length === 0) {
-      return 0; // No messages found
+    if (uids === false || uids === undefined) {
+      throw new Error('Could not search inbox messages.');
+    }
+    if (uids.length === 0) return 0;
+
+    const mailboxes = await this.client.list();
+    const trashMailbox = mailboxes.find((mailbox) => mailbox.specialUse === '\\Trash');
+    if (!trashMailbox) {
+      throw new Error('Could not find the Trash mailbox for this account.');
     }
 
-    // Two-step deletion: marks messages with \Deleted flag and executes EXPUNGE
-    await this.client.messageDelete(sequenceArray);
+    const result = await this.client.messageMove(uids, trashMailbox.path, { uid: true });
+    if (!result) {
+      throw new Error('Could not move messages to Trash.');
+    }
 
-    return sequenceArray.length;
+    return uids.length;
   }
 
   /**
