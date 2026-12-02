@@ -1,6 +1,10 @@
 export interface ProviderConfig {
+  authType?: 'password' | 'oauth'; // Authentication type (defaults to 'password')
   user: string; // The user's email address
-  pass: string; // User's application password
+  pass?: string; // User's application password (optional, can use OAuth)
+    accessToken?: string; // OAuth access token (optional)
+    refreshToken?: string; // OAuth refresh token (optional)
+    expiresAt?: number; // Expiration timestamp for access token (optional)
   host?: string; // IMAP server address (defaults to imap.gmail.com)
   port?: number; // IMAP server port (defaults to 993)
   smtpHost?: string; // SMTP server address (defaults to smtp.gmail.com)

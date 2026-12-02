@@ -37,4 +37,42 @@ describe('LoginPanel', () => {
       pass: 'abcdefghijklmnop',
     }));
   });
+
+  it('forwards Microsoft sign-in clicks to onMicrosoftLogin', async () => {
+    const user = userEvent.setup();
+    const onMicrosoftLogin = vi.fn();
+    render(
+      <LoginPanel
+        loading={false}
+        status=""
+        onLogin={vi.fn()}
+        onMicrosoftLogin={onMicrosoftLogin}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText('you@example.com'), 'user@outlook.com');
+    await user.click(screen.getByRole('button', { name: 'Sign in with Microsoft' }));
+
+    expect(onMicrosoftLogin).toHaveBeenCalledWith('user@outlook.com');
+  });
+
+  it('shows non-blocking OAuth banner with Cancel action while browser sign-in is pending', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(
+      <LoginPanel
+        loading={false}
+        oauthPending
+        status=""
+        onLogin={vi.fn()}
+        onMicrosoftLogin={vi.fn()}
+        onCancelMicrosoftLogin={onCancel}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Finish signing in with Microsoft in your browser');
+    expect(screen.getByRole('button', { name: 'Sign in with Microsoft' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
 });

@@ -64,6 +64,26 @@ export class MailService {
     return this.#credentials;
   }
 
+  async loginWithMicrosoft(loginHint) {
+    if (!window.desktopAPI?.startMicrosoftOAuth) {
+      throw new Error('Microsoft OAuth is not supported on this platform.');
+    }
+
+    const res = await window.desktopAPI.startMicrosoftOAuth(loginHint?.trim() || undefined);
+    if (!res?.success || !res.data) {
+      throw new Error(res?.error || 'Microsoft authentication failed.');
+    }
+
+    this.#credentials = res.data;
+    return this.#credentials;
+  }
+
+  async cancelMicrosoftOAuth() {
+    if (window.desktopAPI?.cancelMicrosoftOAuth) {
+      await window.desktopAPI.cancelMicrosoftOAuth();
+    }
+  }
+
   async getStoredCredentials() {
     if (!window.desktopAPI) return null;
     if (this.#credentials) return this.#credentials;
@@ -102,7 +122,7 @@ export class MailService {
   }
 
   getToken() {
-    return this.#credentials?.pass || null;
+    return this.#credentials?.accessToken || this.#credentials?.pass || null;
   }
 
   async loadSenders(limit = 50) {
@@ -110,11 +130,16 @@ export class MailService {
 
     const creds = await this.getStoredCredentials();
     if (!creds) {
-      throw new Error('Please sign in with your email and App Password.');
+      throw new Error('Please sign in to access your inbox.');
     }
 
     const res = await window.desktopAPI.fetchEmails(creds, limit);
     if (!res.success) {
+      if (creds.authType === 'oauth') {
+        throw new Error(
+          'Could not access your Outlook inbox over IMAP. Try signing into outlook.live.com and ensure IMAP access is enabled in Settings > Mail > Sync email (for school/work accounts, IMAP must be allowed by your IT admin).'
+        );
+      }
       throw new Error(res.error || 'Failed to fetch emails.');
     }
 
