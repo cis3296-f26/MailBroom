@@ -28,7 +28,7 @@
 .welcome-start:hover { background: var(--accent-hover); }
 .app-brand { width: min(100%, 270px); line-height: 1; }
 .app-logo { display: block; width: 100%; height: auto; }
-.app-header-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.app-header-actions { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; }
 .app-header-actions .logout-button { background: transparent; border-color: var(--border); color: var(--accent); }
 .home-page { flex: 1; min-width: 0; }
 .review-session { display: flex; flex-direction: column; gap: 12px; }
@@ -136,11 +136,22 @@
 .verdict { position: absolute; top: 20px; z-index: 1; font-size: 16px; font-weight: 700; padding: 6px 10px; border: 2px solid currentColor; border-radius: 8px; opacity: 0; pointer-events: none; background: var(--surface); }
 .verdict-no { left: 12px; color: #cc254c; transform: rotate(-12deg); }
 .verdict-yes { right: 12px; color: #25854a; transform: rotate(12deg); }
-.undo-container { position: fixed; bottom: calc(94px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 20; width: min(440px, calc(100% - 32px)); pointer-events: none; }
-.undo-bar { padding: 14px; border: 1px solid #e3ca91; border-radius: 16px; background: #fff8e7; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; box-shadow: 0 4px 16px #182a3b14; pointer-events: auto; }
-.undo-container { position: fixed; bottom: calc(94px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 20; width: min(440px, calc(100% - 32px)); }
-.undo-bar { padding: 14px; border: 1px solid #e3ca91; border-radius: 16px; background: #fff8e7; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; box-shadow: 0 4px 16px #182a3b14; }
-.undo-bar button { border: 0; background: transparent; color: var(--accent); font-weight: 700; min-height: 44px; padding: 8px 12px; }
+.undo-container { z-index: 20; flex: 1; min-width: 0; }
+.undo-bar { display: flex; align-items: center; justify-content: center; gap: 0; color: var(--text); font-size: 13px; line-height: 1.5; }
+.undo-action { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.undo-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.undo-bar > .undo-action { flex: 0 1 auto; gap: 0; }
+.undo-bar > .undo-action > .undo-message { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.undo-bar button, .undo-more summary { flex-shrink: 0; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font-weight: 700; min-height: 44px; padding: 8px; cursor: pointer; }
+.undo-bar > .undo-action > button { min-height: 36px; padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); }
+.undo-more summary { display: flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: 0 8px; list-style: none; font-size: 24px; }
+.undo-more summary::-webkit-details-marker { display: none; }
+.undo-bar button:hover, .undo-more summary:hover { background: #182a3b0d; }
+.undo-bar button:focus-visible, .undo-more summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.undo-history { position: absolute; top: calc(100% + 8px); right: 0; width: 100%; max-height: min(320px, 50svh); overflow-y: auto; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 4px 16px #182a3b26; }
+.undo-history p { margin: 0 0 8px; font-weight: 700; }
+.undo-history ul { margin: 0; padding: 0; list-style: none; }
+.undo-history li + li { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
 
 @media (min-width: 600px) {
   .app-shell {
@@ -301,8 +312,8 @@ input:checked ~ .mode-option-heading .mode-check { border-color: var(--accent); 
 @media (prefers-reduced-motion: reduce) { .turkey-parade { display: none; } }
 
 .sender-avatar .avatar-image-loading, .history-avatar .avatar-image-loading { display: none; }
-.sender-avatar .turkey-avatar { width: 64px; height: 64px; }
-.history-avatar .turkey-avatar { width: 36px; height: 36px; }
+.sender-avatar .theme-avatar { width: 64px; height: 64px; }
+.history-avatar .theme-avatar { width: 36px; height: 36px; }
 
 .mode-preview-turkey { display: block; width: 32px; height: 32px; }
 

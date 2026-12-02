@@ -58,6 +58,7 @@ describe('review undo through the updated app components', () => {
 
     expect(screen.getByRole('heading', { name: 'Deals' })).toBeInTheDocument();
     expect(screen.getByText('0 of 1 reviewed')).toBeInTheDocument();
+    expect(screen.queryByText(/Undid (Keep|Unsubscribe)/)).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
     expect(mocks.mail.keepSender).not.toHaveBeenCalled();
     expect(mocks.mail.unsubscribe).not.toHaveBeenCalled();

@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
 import { TurkeyIllustration } from './TurkeyParade';
+import { ReindeerIllustration } from './ReindeerParade';
+import PrincessIllustration from './PrincessIllustration';
+
+const THEME_AVATARS = {
+  turkey: TurkeyIllustration,
+  princess: PrincessIllustration,
+  christmas: ReindeerIllustration,
+};
 
 export default function SenderAvatar({ identity, colorMode = 'classic', className = 'sender-avatar' }) {
   const [failedUrl, setFailedUrl] = useState(null);
@@ -22,6 +30,7 @@ export default function SenderAvatar({ identity, colorMode = 'classic', classNam
   const canLoad = src && src !== failedUrl;
   const hasIcon = canLoad && loadedUrl === src;
   const missingIcon = !iconUrl || (usesDesktopLoader && checked && !src) || (src && failedUrl === src);
+  const ThemeAvatar = THEME_AVATARS[colorMode];
 
   return (
     <div className={className} aria-hidden="true">
@@ -35,8 +44,8 @@ export default function SenderAvatar({ identity, colorMode = 'classic', classNam
           onError={() => setFailedUrl(src)}
         />
       )}
-      {!hasIcon && (colorMode === 'turkey' && missingIcon
-        ? <TurkeyIllustration className="turkey-avatar" />
+      {!hasIcon && (ThemeAvatar && missingIcon
+        ? <ThemeAvatar className={`theme-avatar ${colorMode}-avatar`} />
         : identity.initials)}
     </div>
   );

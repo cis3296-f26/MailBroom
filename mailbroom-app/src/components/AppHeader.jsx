@@ -8,6 +8,7 @@ export default function AppHeader({
   loading,
   onRefresh,
   onLogout,
+  undoControl,
 }) {
   return (
     <header className="app-header">
@@ -27,6 +28,7 @@ export default function AppHeader({
           {activePage === 'Home'
             ? <RefreshLogo onRefresh={onRefresh} />
             : <span />}
+          {undoControl}
           <LogoutButton onLogout={onLogout} />
         </div>
       ) : null}

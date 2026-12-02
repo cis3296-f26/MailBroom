@@ -359,7 +359,7 @@ export default function App() {
     setPending((items) => items.filter((item) => item.from !== sender.from));
     setSessionDecisions((items) => items.filter((item) => item.sender.from !== sender.from));
     setSenders((items) => [sender, ...items.filter((item) => item.from !== sender.from)]);
-    setStatus(`Undid ${sender.action === 'keep' ? 'Keep' : 'Unsubscribe'} for ${sender.from}`);
+    setStatus('');
     setActivePage('Home');
   };
 
@@ -393,6 +393,7 @@ export default function App() {
         loading={loading}
         onRefresh={loadSenders}
         onLogout={handleLogout}
+        undoControl={<UndoPopup pending={pending} onUndo={undoDecision} />}
       />
       <main className="home-page" aria-label={activePage}>
         {activePage === 'Settings' && (
@@ -455,7 +456,6 @@ export default function App() {
           )}
         </div>
       </main>
-      {isAuthenticated && <UndoPopup pending={pending} onUndo={undoDecision} />}
       <BottomNav activePage={activePage} onNavigate={setActivePage} />
     </div>
   );
