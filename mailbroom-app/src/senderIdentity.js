@@ -40,7 +40,7 @@ export function getSenderIdentity(from = '') {
     email,
     initials,
     iconUrl: website && !PERSONAL_DOMAINS.has(website)
-      ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(website)}&sz=64`
+      ? `https://s2.googleusercontent.com/s2/favicons?domain_url=${encodeURIComponent(`https://${website}`)}&alt=404&sz=64`
       : null,
   };
 }

@@ -15,9 +15,12 @@ test('saved preferences survive reopening the settings store', async () => {
   const store = createSettingsStore(preferences);
   assert.deepEqual(await store.read(), DEFAULT_SETTINGS);
   
-  await store.save({ emailsPerSession: 100, swipePreference: 'buttons' });
+  await store.save({ emailsPerSession: 100, swipePreference: 'buttons', colorMode: 'princess' });
   
-  assert.deepEqual(await createSettingsStore(preferences).read(), { emailsPerSession: 100, swipePreference: 'buttons' });
+  assert.deepEqual(await createSettingsStore(preferences).read(), { emailsPerSession: 100, swipePreference: 'buttons', colorMode: 'princess' });
+
+  await store.save({ ...DEFAULT_SETTINGS, colorMode: 'christmas' });
+  assert.equal((await createSettingsStore(preferences).read()).colorMode, 'christmas');
 });
 
 test('swipe-only and both use the same directions, while buttons-only disables gestures', () => {
@@ -38,4 +41,12 @@ test('previous direction-based preferences fall back to both controls', () => {
 test('storage failures are reported rather than claiming preferences were saved', async () => {
   const store = createSettingsStore({ set: async () => { throw new Error('Storage unavailable'); } });
   await assert.rejects(store.save(DEFAULT_SETTINGS), /Storage unavailable/);
+});
+
+test('older preferences use classic colors and unknown color modes fall back safely', () => {
+  assert.equal(normalizeSettings({ emailsPerSession: 100 }).colorMode, 'classic');
+  assert.equal(normalizeSettings({ colorMode: 'dark' }).colorMode, 'classic');
+  assert.equal(normalizeSettings({ colorMode: 'princess' }).colorMode, 'princess');
+  assert.equal(normalizeSettings({ colorMode: 'turkey' }).colorMode, 'turkey');
+  assert.equal(normalizeSettings({ colorMode: 'christmas' }).colorMode, 'christmas');
 });

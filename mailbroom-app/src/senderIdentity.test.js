@@ -9,7 +9,7 @@ test('extracts sender identity and company domain from a mailing address', () =>
       name: 'Acme Updates',
       email: 'hello@news.acme.co.uk',
       initials: 'AU',
-      iconUrl: 'https://www.google.com/s2/favicons?domain=acme.co.uk&sz=64',
+      iconUrl: 'https://s2.googleusercontent.com/s2/favicons?domain_url=https%3A%2F%2Facme.co.uk&alt=404&sz=64',
     }
   );
 });
