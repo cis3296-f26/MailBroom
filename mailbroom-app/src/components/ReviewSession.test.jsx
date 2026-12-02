@@ -53,4 +53,24 @@ describe('ReviewSession', () => {
       'No senders to review in this scan of up to 100 matching inbox emails.',
     )).toBeInTheDocument();
   });
+
+  it('preserves review progress and the selected swipe animation after the component split', async () => {
+    const user = userEvent.setup();
+    const senders = [
+      { from: 'First <first@example.com>', count: 2, opened: 0 },
+      { from: 'Second <second@example.com>', count: 3, opened: 0 },
+    ];
+    const { container, rerender } = render(
+      <ReviewSession {...emptyProps} senders={senders} decisions={[{ sender: senders[0], action: 'keep' }]} colorMode="christmas" />,
+    );
+
+    expect(screen.getByText('1 of 2 reviewed')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Second' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(container.querySelector('.reindeer-parade-right')).toBeInTheDocument();
+
+    rerender(<ReviewSession {...emptyProps} senders={senders} decisions={[]} colorMode="christmas" />);
+    expect(screen.getByText('0 of 2 reviewed')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'First' })).toBeInTheDocument();
+  });
 });

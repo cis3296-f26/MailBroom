@@ -1,4 +1,7 @@
 import LogoutButton from './LogoutButton';
+import { TurkeyIllustration } from './TurkeyParade';
+import { ReindeerIllustration } from './ReindeerParade';
+import ThemeBanner from './ThemeBanner';
 
 function SettingIcon({ type }) {
   const paths = {
@@ -13,6 +16,7 @@ export default function Settings({ settings, ready, saving, message, error, onCh
   return (
     <section className="settings-page" aria-labelledby="settings-heading">
       <div className="page-heading"><h1 id="settings-heading">Settings</h1><p>Make your next sweep your own.</p></div>
+      <ThemeBanner colorMode={settings.colorMode} />
       <section className="settings-card account-card" aria-label="My email account">
         <SettingIcon type="account" />
         <div className="setting-copy"><h2>My email account</h2><p className="account-email">{!authenticated ? 'No account connected' : email || (profileLoading ? 'Loading account…' : 'Connected to Gmail')}</p>
@@ -20,6 +24,39 @@ export default function Settings({ settings, ready, saving, message, error, onCh
           {!authenticated && <button className="settings-text-button" onClick={onHome}>Sign in with Google</button>}
           {email && <span className="account-connected">Connected</span>}
         </div>
+      </section>
+
+      <section aria-labelledby="appearance-heading">
+        <h2 className="settings-section-title" id="appearance-heading">Appearance</h2>
+        <fieldset className="settings-card color-mode-field" disabled={!ready || saving}>
+          <legend className="color-mode-legend">Color mode</legend>
+          <p className="color-mode-description" id="color-mode-help">A little color. A little more you.</p>
+          <div className="color-mode-options" aria-describedby="color-mode-help">
+            {[
+              { value: 'classic', name: 'Classic', detail: 'Warm cream & ocean blue', decoration: '◌' },
+              { value: 'princess', name: 'Pretty Princess', detail: 'Blush pink & lilac dreams', decoration: '✧' },
+              { value: 'turkey', name: 'Turkey Season', detail: 'Pumpkin, cranberry & golden leaves' },
+              { value: 'christmas', name: 'Christmas', detail: 'Evergreen, cranberry & holiday gold' },
+            ].map((mode) => (
+              <label className={`color-mode-option mode-${mode.value}`} key={mode.value}>
+                <input type="radio" name="color-mode" value={mode.value} checked={settings.colorMode === mode.value} onChange={() => onChange({ colorMode: mode.value })} />
+                <span className="mode-preview" aria-hidden="true">
+                  <span className="mode-preview-sparkle">{mode.value === 'turkey'
+                    ? <TurkeyIllustration className="mode-preview-turkey" />
+                    : mode.value === 'christmas'
+                      ? <ReindeerIllustration className="mode-preview-reindeer" />
+                      : mode.decoration}</span>
+                  <span className="mode-preview-card"><span /><span /><span /></span>
+                  <span className="mode-preview-nav"><i /><i /><i /></span>
+                </span>
+                <span className="mode-option-heading"><span>{mode.name}</span><span className="mode-check" aria-hidden="true">✓</span></span>
+                <span className="mode-option-detail">{mode.detail}</span>
+                <span className="mode-swatches" aria-hidden="true"><i /><i /><i /><i /></span>
+              </label>
+            ))}
+          </div>
+          <p className="setting-hint">Your colors follow you through every sweep.</p>
+        </fieldset>
       </section>
 
       <section aria-labelledby="preferences-heading">
@@ -58,8 +95,8 @@ export default function Settings({ settings, ready, saving, message, error, onCh
       <section aria-labelledby="account-help-heading">
         <h2 className="settings-section-title" id="account-help-heading">Account &amp; support</h2>
         <div className="settings-card settings-support">
-          <details><summary>Privacy &amp; permissions</summary><div className="settings-details"><p>MailBroom reads matching inbox emails to group senders and show previews. Your choices, history, and preferences are saved on this device.</p><p>Unsubscribing may send a request or open a sender’s unsubscribe page. If that fails, MailBroom tries to filter future emails from that sender out of your inbox.</p><a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Manage Google account access ↗</a></div></details>
-          <details><summary>Help &amp; about</summary><div className="settings-details"><p>Review one sender at a time. Choose Keep for emails you enjoy, or Unsubscribe for the rest. You have six seconds to undo a pending unsubscribe.</p><p>History shows your saved decisions. Unsubscribe requests can take time to take effect.</p><p>MailBroom {version}</p></div></details>
+          <details><summary>Privacy &amp; permissions</summary><div className="settings-details"><p>MailBroom reads matching inbox emails to group senders and show previews. Your choices, history, and preferences are saved on this device.</p><p>Unsubscribing may send a request or open a sender’s unsubscribe page. If that fails, MailBroom tries to filter future emails from that sender out of your inbox.</p><p>To revoke MailBroom’s access, open your email provider’s security settings and revoke the app password you created for MailBroom.</p></div></details>
+          <details><summary>Help &amp; about</summary><div className="settings-details"><p>Review one sender at a time. Choose Keep for emails you enjoy, or Unsubscribe for the rest. You have six seconds to undo Keep or Unsubscribe and bring the sender back.</p><p>History shows your saved decisions. Unsubscribe requests can take time to take effect.</p><p>MailBroom {version}</p></div></details>
           {authenticated && <LogoutButton className="settings-signout" onLogout={onLogout} />}
         </div>
       </section>

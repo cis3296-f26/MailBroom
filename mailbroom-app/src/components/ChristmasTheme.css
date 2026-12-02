@@ -1,0 +1,95 @@
+/* Decorations are scoped to Christmas and stay clear of interactive content. */
+:root[data-color-mode="christmas"] {
+  background-color: #e5eee5;
+  background-image:
+    radial-gradient(circle at 18px 22px, #fff 2px, transparent 3px),
+    radial-gradient(circle at 58px 68px, #fff9 1px, transparent 2px),
+    radial-gradient(ellipse at top left, #d0e4d4, transparent 65%),
+    radial-gradient(ellipse at bottom right, #f4dfd9, transparent 65%);
+  background-size: 100px 110px, 77px 83px, 100% 100%, 100% 100%;
+  background-attachment: fixed;
+}
+
+:root[data-color-mode="christmas"] .app-shell::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  z-index: 30;
+  background: repeating-linear-gradient(135deg, #a1333f 0 12px, #fffdfa 12px 24px, #2b6341 24px 36px, #fffdfa 36px 48px);
+  pointer-events: none;
+}
+
+:root[data-color-mode="christmas"] .app-header::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 28px;
+  border-top: 3px solid #2b6341;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 12px 11px, #a1333f 4px, transparent 5px) 0 0 / 80px 26px repeat-x,
+    radial-gradient(ellipse at 38px 17px, #c79b45 4px, transparent 5px) 0 0 / 80px 26px repeat-x,
+    radial-gradient(ellipse at 64px 10px, #35704d 4px, transparent 5px) 0 0 / 80px 26px repeat-x;
+}
+
+:root[data-color-mode="christmas"] .page-heading h1,
+:root[data-color-mode="christmas"] .welcome-card h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+}
+
+:root[data-color-mode="christmas"] .settings-card,
+:root[data-color-mode="christmas"] .history-item,
+:root[data-color-mode="christmas"] .login-panel,
+:root[data-color-mode="christmas"] .welcome-card {
+  border: 1px solid #d9c99b;
+  box-shadow: 0 6px 24px #173d2810;
+}
+
+:root[data-color-mode="christmas"] .card {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    repeating-linear-gradient(135deg, #a1333f 0 10px, #fffdfa 10px 20px, #2b6341 20px 30px, #fffdfa 30px 40px) border-box;
+  box-shadow: 0 8px 30px #173d2818;
+}
+
+:root[data-color-mode="christmas"] .settings-section-title { color: #2b6341; font-weight: 600; }
+:root[data-color-mode="christmas"] .bottom-nav { border: 1px solid #d9c99b; box-shadow: 0 -4px 20px #173d2810; }
+:root[data-color-mode="christmas"] .nav-item[aria-current="page"] { background: #a1333f; color: #fffdfa; }
+:root[data-color-mode="christmas"] .sender-avatar { background: #e2ecdf; border: 1px solid #d9c99b; }
+:root[data-color-mode="christmas"] .btn-keep { background: #e2ecdf; color: #235a37; }
+:root[data-color-mode="christmas"] .btn-unsub { background: #fae9e9; color: #a1333f; }
+
+.christmas-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+  padding: 24px;
+  border: 1px solid #c79b45;
+  border-radius: 24px;
+  color: #fff5df;
+  background:
+    radial-gradient(circle at 12px 15px, #ffffff45 1px, transparent 2px) 0 0 / 40px 43px,
+    linear-gradient(120deg, #183f2d, #2d6345);
+}
+.christmas-banner-copy { position: relative; z-index: 1; }
+.christmas-eyebrow { color: #f3d786; font-size: 10px; line-height: 1.5; letter-spacing: .12em; text-transform: uppercase; }
+.christmas-banner h2 { margin: 10px 0; color: #fff5df; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(28px, 7vw, 36px); line-height: 1.08; letter-spacing: -.7px; }
+.christmas-banner p { color: #dce9d5; font-size: 12px; line-height: 1.6; }
+.christmas-tree { flex: 0 1 110px; width: 110px; min-width: 62px; height: auto; }
+
+.mode-christmas .mode-preview {
+  border-top: 3px solid #c79b45;
+  background:
+    radial-gradient(circle at 12px 12px, #fff9 1.5px, transparent 2px) 0 0 / 28px 31px,
+    linear-gradient(135deg, #234e36, #3b7150);
+}
+.mode-christmas .mode-preview-card { border-top: 3px solid #a1333f; }
+.mode-christmas .mode-preview-sparkle { background: #fffdfa; border: 1px solid #c79b45; border-radius: 50%; padding: 3px; top: 2px; right: 3px; }

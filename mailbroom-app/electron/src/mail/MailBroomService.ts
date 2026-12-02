@@ -25,7 +25,6 @@ export class MailBroomService {
     const bySender = new Map<string, Sender>();
 
     try {
-      //SCAN LIMIT ADDED: Scan enough emails to find unique senders (minimum 300)
       const messages = await this.imap.fetchHeaders(
         '1:*', 
         ['list-unsubscribe', 'list-unsubscribe-post'], 
@@ -35,7 +34,6 @@ export class MailBroomService {
       for (const msg of messages) {
         const headerString = msg.headers ? msg.headers.toString('utf-8') : '';
 
-        // Only parse emails that contain a List-Unsubscribe header
         if (!headerString.toLowerCase().includes('list-unsubscribe:')) {
           continue;
         }
@@ -47,9 +45,8 @@ export class MailBroomService {
           ? `"${msg.envelope.from[0].name}" <${rawAddress}>`
           : rawAddress;
 
-        // Extract https or mailto link for unsubscribe
-        const httpsMatch = headerString.match(/<(https:\/\/[^>]+)>/i);
-        const mailtoMatch = headerString.match(/<(mailto:[^>]+)>/i);
+        const httpsMatch = headerString.match(/(?:<)?(https:\/\/[^>\s]+)(?:>)?/i);
+        const mailtoMatch = headerString.match(/(?:<)?(mailto:[^>\s]+)(?:>)?/i);
         const oneClick = /list-unsubscribe-post:[^\r\n]*one-click/i.test(headerString);
 
         const isRead = Boolean(
@@ -102,7 +99,6 @@ export class MailBroomService {
         }
       }
 
-      // Rank senders by message frequency descending
       const ranked = Array.from(bySender.values()).sort((a, b) => b.count - a.count);
       return ranked.slice(0, limit);
     } finally {
@@ -120,16 +116,19 @@ export class MailBroomService {
     const httpsLink = candidate.https || candidate.httpsUrl;
     const mailtoLink = candidate.mailto || candidate.mailtoUrl;
 
-    // Try automated One-Click HTTP POST if availible
     if (httpsLink && candidate.oneClick) {
       try {
         const response = await fetch(httpsLink, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          headers: { 
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'MailBroom/1.0'
+          },
           body: 'List-Unsubscribe=One-Click',
+          redirect: 'follow'
         });
 
-        if (response.ok) {
+        if (response.ok || response.status === 202 || response.status === 204) {
           return {
             ok: true,
             message: `Unsubscribe request sent for ${candidate.name || candidate.email}`,
@@ -140,7 +139,6 @@ export class MailBroomService {
       }
     }
 
-    // Fallback to automated mailto unsubscription via SMTP
     if (mailtoLink) {
       const cleanMailto = mailtoLink.replace(/^mailto:/i, '').split('?')[0];
       const sent = await this.smtp.sendMail(cleanMailto, 'unsubscribe', 'unsubscribe');
@@ -156,7 +154,6 @@ export class MailBroomService {
       };
     }
 
-    //Web-only non-One-Click link, deferred for later handling
     if (httpsLink) {
       return {
         ok: false,

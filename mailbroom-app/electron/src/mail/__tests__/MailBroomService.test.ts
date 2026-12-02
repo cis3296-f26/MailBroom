@@ -105,8 +105,12 @@ describe('MailBroomService', () => {
       expect(result.ok).toBe(true);
       expect(mockFetch).toHaveBeenCalledWith('https://store.com/unsub/oneclick', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        headers: { 
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'MailBroom/1.0'
+        },
         body: 'List-Unsubscribe=One-Click',
+        redirect: 'follow'
       });
     } finally {
       globalThis.fetch = originalFetch;

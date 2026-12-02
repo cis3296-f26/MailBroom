@@ -5,6 +5,8 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { ProviderConfig, Sender } from './mail/types';
 
 contextBridge.exposeInMainWorld('desktopAPI', {
+  getSenderIcon: (url: string) => ipcRenderer.invoke('sender-icon', url),
+
   // Credential management via safeStorage
   saveCredentials: (config: ProviderConfig) => 
     ipcRenderer.invoke('email-save-credentials', config),

@@ -1,14 +1,21 @@
 import { useState } from 'react';
 import { getSenderIdentity } from '../senderIdentity';
 import { summarizeHistory } from '../history';
+import SenderAvatar from './SenderAvatar';
 import trashIcon from '../assets/trash_icon.png';
+import webIcon from '../assets/web.png';
 import './HistoryTrash.css';
 
-const labels = { kept: 'Kept', requested: 'Unsubscribe requested', filtered: 'Filtered from inbox' };
+const labels = { 
+  kept: 'Kept', 
+  requested: 'Unsubscribe requested', 
+  filtered: 'Filtered from inbox',
+  manual: 'Unsubscribed via website (unconfirmed)',
+  failed: "Couldn't unsubscribe automatically"
+};
 
-function HistoryItem({ entry, onTrashSender }) {
+function HistoryItem({ entry, onTrashSender, onMarkManual, colorMode }) {
   const identity = getSenderIdentity(entry.from);
-  const [failed, setFailed] = useState(false);
   const [confirmingTrash, setConfirmingTrash] = useState(false);
   const [trashing, setTrashing] = useState(false);
   const [trashComplete, setTrashComplete] = useState(false);
@@ -41,19 +48,42 @@ function HistoryItem({ entry, onTrashSender }) {
 
   return (
     <li className="history-item">
-      <div className="history-avatar" aria-hidden="true">
-        {identity.iconUrl && !failed
-          ? <img src={identity.iconUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-          : identity.initials}
-      </div>
+      <SenderAvatar identity={identity} colorMode={colorMode} className="history-avatar" />
+      
       <div className="history-sender">
         <h3>{identity.name}</h3>
         <p>{identity.email}</p>
-        <span className={`history-badge ${entry.outcome === 'kept' ? 'is-kept' : 'is-removed'}`}>{labels[entry.outcome]}</span>
+        
+        {entry.outcome === 'manual' && (
+          <div style={{ color: '#2563eb', fontSize: '12px', fontWeight: 'bold', marginBottom: '4px' }}>
+            🌐 Unsubscribed via website (unconfirmed)
+          </div>
+        )}
+        {entry.outcome === 'failed' && (
+          <div style={{ color: '#b45309', fontSize: '12px', fontWeight: 'bold', marginBottom: '4px' }}>
+            ⚠️ Couldn't unsubscribe automatically
+          </div>
+        )}
+
+        <span className={`history-badge ${entry.outcome === 'kept' ? 'is-kept' : 'is-removed'}`}>
+          {labels[entry.outcome] || entry.outcome}
+        </span>
       </div>
+      
       {entry.outcome !== 'kept' && (
         <>
           <div className="history-trash-action">
+            {entry.outcome === 'failed' && (entry.httpsUrl || entry.https) && (
+              <button 
+                className="history-visit-button"
+                onClick={() => onMarkManual(entry)}
+                title="Visit website to unsubscribe manually"
+                aria-label="Visit website"
+              >
+                <img src={webIcon} alt="" />
+              </button>
+            )}
+
             {!confirmingTrash && !trashComplete && (
               <button
                 className="history-trash-button"
@@ -71,6 +101,7 @@ function HistoryItem({ entry, onTrashSender }) {
               </button>
             )}
           </div>
+          
           {confirmingTrash && (
             <div className="history-trash-confirm" role="group" aria-label={`Confirm moving messages from ${identity.email} to Trash`}>
               <p>Move all inbox messages from {identity.email} to Trash?</p>
@@ -89,9 +120,10 @@ function HistoryItem({ entry, onTrashSender }) {
   );
 }
 
-export default function History({ entries, loading, error, onRetry, onHome, authenticated, onTrashSender }) {
+export default function History({ entries, loading, error, onRetry, onHome, authenticated, onTrashSender, onMarkManual, colorMode = 'classic' }) {
   const [filter, setFilter] = useState('all');
   const summary = summarizeHistory(entries, filter);
+  
   return (
     <section className="history-page" aria-labelledby="history-heading">
       <div className="page-heading"><h1 id="history-heading">History</h1><p>Your inbox, a little lighter.</p></div>
@@ -110,7 +142,17 @@ export default function History({ entries, loading, error, onRetry, onHome, auth
             {['all', 'kept', 'removed'].map((value) => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{value === 'all' ? 'All' : value === 'kept' ? 'Kept' : 'Removed'}</button>)}
           </div>
           {summary.entries.length ? (
-            <ul className="history-list">{summary.entries.map((entry) => <HistoryItem key={entry.email} entry={entry} onTrashSender={onTrashSender} />)}</ul>
+            <ul className="history-list">
+              {summary.entries.map((entry) => (
+                <HistoryItem 
+                  key={entry.email} 
+                  entry={entry} 
+                  onTrashSender={onTrashSender} 
+                  onMarkManual={onMarkManual} 
+                  colorMode={colorMode}
+                />
+              ))}
+            </ul>
           ) : (
             <div className="history-empty"><h2>{entries.length ? `No ${filter} senders yet` : 'A fresh start'}</h2><p>{entries.length ? 'Try another filter to see your reviewed senders.' : 'Your decisions will appear here as you clean your inbox.'}</p>{!entries.length && <button className="login-button" onClick={onHome}>Start reviewing</button>}</div>
           )}

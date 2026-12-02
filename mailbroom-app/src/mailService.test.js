@@ -36,6 +36,7 @@ function createDesktopAPIMock(overrides = {}) {
         refreshToken: 'mock-refresh-token',
       },
     }),
+    cancelMicrosoftOAuth: async () => ({ success: true }),
     ...overrides,
   };
 }
