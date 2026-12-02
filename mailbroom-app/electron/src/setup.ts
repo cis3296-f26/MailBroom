@@ -163,7 +163,7 @@ export class ElectronCapacitorApp {
     }
 
     // Setup the main manu bar at the top of our window.
-    Menu.setApplicationMenu(Menu.buildFromTemplate(this.AppMenuBarMenuTemplate));
+    Menu.setApplicationMenu(null);
 
     // If the splashscreen is enabled, show it first while the main window loads then switch it out for the main window, or just load the main window from the start.
     if (this.CapacitorFileConfig.electron?.splashScreenEnabled) {
@@ -230,8 +230,8 @@ export function setupContentSecurityPolicy(customScheme: string): void {
         ...details.responseHeaders,
         'Content-Security-Policy': [
           electronIsDev
-            ? `default-src ${customScheme}://* 'unsafe-inline' devtools://* 'unsafe-eval' data:; img-src ${customScheme}://* data: https://www.google.com https://s2.googleusercontent.com https://*.gstatic.com; connect-src ${customScheme}://* devtools://* https://gmail.googleapis.com`
-            : `default-src ${customScheme}://* 'unsafe-inline' data:; img-src ${customScheme}://* data: https://www.google.com https://s2.googleusercontent.com https://*.gstatic.com; connect-src ${customScheme}://* https://gmail.googleapis.com`,
+            ? `default-src ${customScheme}://* 'unsafe-inline' devtools://* 'unsafe-eval' data:; img-src ${customScheme}://* data: https://www.google.com https://s2.googleusercontent.com https://*.gstatic.com; connect-src ${customScheme}://* devtools://*`
+            : `default-src ${customScheme}://* 'unsafe-inline' data:; img-src ${customScheme}://* data: https://www.google.com https://s2.googleusercontent.com https://*.gstatic.com; connect-src ${customScheme}://*`,
         ],
       },
     });
