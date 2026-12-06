@@ -17,16 +17,20 @@ This project uses a **cross-platform architecture** using React (Vite), Capacito
 ## Usage
 MailBroom has compatbility with any mail inbox with SMTP and IMAP support, with read-to-go integration for major email providers (Google, Yahoo, Apple Icloud, and Microsoft).
 
+
 **Using Google, Yahoo or Apple Icloud**
-  Each of these services require an **App Password** to login. Steps to obtain an app password are provided in app and require following your provider's instruction. Typically 2FA is required for the account. Info for these providers can be found below:
+ 
+Each of these services require an **App Password** to login. Steps to obtain an app password are provided in app and require following your provider's instruction. Typically 2FA is required for the account. Info for these providers can be found below:
     [Google](https://myaccount.google.com/apppasswords)
     [Yahoo/AOL](https://login.yahoo.com/account/security)
     [Apple/Icloud](https://appleid.apple.com/account/manage)
 
 **Using Microsoft Outlook/MSN**
- Microsoft does not allow the use of App Passwords for email. Instead, an Microsoft OAuth is required which uses a PCKE token. Simply click the login with microsoft button and follow the directions from the external browser.
+
+Microsoft does not allow the use of App Passwords for email. Instead, an Microsoft OAuth is required which uses a PCKE token. Simply click the login with microsoft button and follow the directions from the external browser.
 
 **Using a 3rd Party Mailbox**
+
 Within the login screen, open the advanced dropdown to specify the ip and port for the IMAP and SMTP servers. From here, simply input the server's expected username and password.
 
 ## Features
