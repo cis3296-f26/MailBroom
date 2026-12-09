@@ -84,7 +84,11 @@ npx cap sync
 
 ---
 
-## 4. How to Run
+## Unsubscribe Behavior
+Note: When MailBroom successfully unsubscribes from a sender, your email provider may not immediately display an updated unsubscribe status. However, you should no longer receive future mailing list emails from that sender. The effectiveness of the unsubscribe request may depend on how the sender processes it.
+
+---
+## How to Run
 
 **To run the Desktop Application (Electron):**
 For simplicity, a custom script is provided that automatically builds the React frontend, copies the required assets to the desktop platform, and launches the Electron application. Ensure you are in the `mailbroom-app` root directory and run:
